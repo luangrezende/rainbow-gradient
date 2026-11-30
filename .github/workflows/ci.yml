@@ -37,6 +37,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "11.0.x"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Motor para o teste de render com o doctor real
+        run: uv sync --locked
       - name: Build
         run: dotnet build RainbowGradient.slnx -c Release
       - name: Testes (inclui render headless das telas)
