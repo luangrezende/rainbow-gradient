@@ -1,6 +1,6 @@
 import pytest
 
-from rainbow_gradient.games.mk64.progress import MemoryMap, RamProgressSource, UnverifiedMemoryMap
+from rainbow_gradient.games.ram_progress import MemoryMap, RamProgressSource, UnverifiedMemoryMap
 
 VERIFIED = """
 verified = true

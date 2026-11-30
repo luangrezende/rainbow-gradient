@@ -9,16 +9,17 @@ internal static class TelemetryFixture
     private const string TinyPng =
         "iVBORw0KGgoAAAANSUhEUgAAACAAAAAMCAAAAAAmf+BlAAAAJ0lEQVQYGX3BAQEAAACCIH3t/B4Exmd8xmd8xmd8xmd8xmd8xmd8A7zGBa0RKLhEAAAAAElFTkSuQmCC";
 
-    public static string Write(string home, int episodes)
+    public static string Write(string home, int episodes, string name = "smk-ppo-fixture", string? resumedFrom = null)
     {
-        var run = Directory.CreateDirectory(Path.Combine(home, "runs", "smk-ppo-fixture")).FullName;
+        var run = Directory.CreateDirectory(Path.Combine(home, "runs", name)).FullName;
         var labels = new[] { "esq acelera", "esq solta", "esq freia", "reto acelera", "reto solta", "reto freia",
             "dir acelera", "dir solta", "dir freia" };
         File.WriteAllText(Path.Combine(run, "meta.json"), JsonSerializer.Serialize(new
         {
             v = 1, run = "fixture", game = "Super Mario Kart (SNES)", track = "Mario Circuit 1", method = "PPO",
-            minutes_budget = 30, checkpoints_per_lap = 30, actions = labels,
+            minutes_budget = 30, checkpoints_per_lap = 30, actions = labels, resumed_from = resumedFrom,
             baselines = new Dictionary<string, double> { ["accelerate"] = 3, ["random"] = 0 },
+            reward_weights = new Dictionary<string, double> { ["progress"] = 100, ["offroad"] = -0.3, ["offroad_progress"] = 0 },
         }));
         using (var w = new StreamWriter(Path.Combine(run, "episodes.jsonl")))
         {
@@ -29,6 +30,7 @@ internal static class TelemetryFixture
                     v = 1, episode = i, timesteps = i * 200, reward = i * 0.5 - 7, steps = 200,
                     checkpoints = Math.Min(24, i / 3.0), laps = 0, outcome = "timeout",
                     terms = new Dictionary<string, double> { ["progress"] = i * 0.3, ["time"] = -2 },
+                    offroad_steps = Math.Max(0, 120 - i * 2),
                 }));
             }
         }

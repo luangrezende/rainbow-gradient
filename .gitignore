@@ -21,6 +21,10 @@ obj/
 .vs/
 
 # Material protegido e dados locais: nunca no Git
+*.sfc
+*.smc
+*.fig
+*.swc
 *.z64
 *.n64
 *.v64

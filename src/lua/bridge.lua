@@ -22,6 +22,13 @@ end
 local player = tonumber(cfg("player", 2))
 local timeout_ms = tonumber(cfg("timeout_ms", 5000))
 local running = true
+-- Só o preparo de savestates (menus que pedem confirmação dos dois controles) liga isto; jogo e treino não.
+local ports = { player }
+local setup_ports = cfg("setup_ports", nil)
+if setup_ports ~= nil then
+  ports = {}
+  for p in string.gmatch(tostring(setup_ports), "%d+") do ports[#ports + 1] = tonumber(p) end
+end
 
 -- Com o argumento controller, joypad.set/setanalog percorrem só os botões daquela porta; sem ele, percorrem
 -- os de todas as portas e mexeriam nas sobrescritas do P1.
@@ -30,9 +37,11 @@ local function apply(mask, x, y)
   for i, name in ipairs(BUTTONS) do
     t[name] = (math.floor(mask / 2 ^ (i - 1)) % 2) == 1
   end
-  joypad.set(t, player)
-  if HAS_STICK then
-    joypad.setanalog({ ["X Axis"] = x, ["Y Axis"] = y }, player)
+  for _, port in ipairs(ports) do
+    joypad.set(t, port)
+    if HAS_STICK then
+      joypad.setanalog({ ["X Axis"] = x, ["Y Axis"] = y }, port)
+    end
   end
 end
 
@@ -146,6 +155,17 @@ function handlers.DUMP(id, args)
     return
   end
   send("VAL " .. id .. " " .. dump_hex(domain, addr, len))
+end
+
+-- Só existe com setup_ports ligado na abertura: o modo de jogo nunca consegue passar a controlar o P1.
+function handlers.PORTS(id, args)
+  if setup_ports == nil then
+    send("ERR " .. id .. " PORTS só no preparo")
+    return
+  end
+  ports = {}
+  for p in string.gmatch(tostring(args[1] or ""), "%d+") do ports[#ports + 1] = tonumber(p) end
+  send("VAL " .. id .. " ok")
 end
 
 function handlers.SPEED(id, args)

@@ -20,7 +20,7 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <CheckBox Content="Continuar o último modelo" IsChecked="{Binding ResumeFromLatest}" IsEnabled="{Binding CanStart}" />
+          <CheckBox Content="Continuar do Rival (campeão)" IsChecked="{Binding ResumeFromLatest}" IsEnabled="{Binding CanStart}" />
           <Button Classes="btn primary" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"
                   AutomationProperties.Name="Iniciar treino">
             <StackPanel>
@@ -70,6 +70,7 @@
           <StackPanel Spacing="2">
             <TextBlock Classes="colhead" Text="EPISÓDIOS" />
             <TextBlock Classes="metric" Text="{Binding EpisodesText}" />
+            <TextBlock Classes="muted caption" Text="{Binding EpisodesDetail}" />
           </StackPanel>
         </Border>
         <Border Grid.Column="1" Classes="panel">
@@ -121,6 +122,17 @@
           </StackPanel>
         </Border>
       </Grid>
+
+      <Border Classes="card" IsVisible="{Binding HasOffroad}">
+        <StackPanel>
+          <Border Classes="tablehead">
+            <TextBlock Classes="colhead" Text="TEMPO NA AREIA POR EPISÓDIO (%) — penalizado; tem que cair" />
+          </Border>
+          <views:LineChart Height="140" Margin="12" Values="{Binding OffroadSeries}" Smoothed="{Binding OffroadSmoothed}"
+                           AutomationProperties.Name="Porcentagem do episódio fora da pista" />
+          <TextBlock Classes="muted caption" Margin="12,0,12,12" Text="{Binding OffroadText}" />
+        </StackPanel>
+      </Border>
 
       <Border Classes="card" IsVisible="{Binding HasRun}">
         <StackPanel>

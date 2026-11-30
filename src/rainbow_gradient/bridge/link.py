@@ -46,6 +46,7 @@ class LinkStats:
     requests: int = 0
     timeouts: int = 0
     last_rtt_ms: float = 0.0
+    last_step_rtt_ms: float = 0.0
 
 
 class BizHawkLink:
@@ -133,6 +134,7 @@ class BizHawkLink:
         mask = p.encode_buttons(command.buttons, self.layout)
         x, y = command.axes.get("X Axis", 0), command.axes.get("Y Axis", 0)
         reply = self._request(lambda rid: p.step_command(rid, mask, x, y, repeat, True))
+        self.stats.last_step_rtt_ms = self.stats.last_rtt_ms
         assert isinstance(reply, p.StepReply)
         return self._frame(reply.shot_bytes, reply.emu_frame, reply.lagged), reply
 
@@ -174,6 +176,10 @@ class BizHawkLink:
                 raise LinkError(f"DUMP devolveu {len(data)} bytes, esperava {n}")
             out += data
         return bytes(out)
+
+    def set_setup_ports(self, ports: tuple[int, ...]) -> None:
+        """Troca as portas comandadas; o Lua só aceita se a instância abriu em modo de preparo."""
+        self._request(lambda rid: f"PORTS {rid} {'-'.join(map(str, ports))}")
 
     def set_speed(self, percent: int) -> None:
         self._request(lambda rid: f"SPEED {rid} {int(percent)}")

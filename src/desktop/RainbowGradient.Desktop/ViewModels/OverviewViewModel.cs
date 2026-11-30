@@ -34,6 +34,12 @@ public sealed partial class OverviewViewModel(EngineInfo engine) : ObservableObj
 
     public bool HasTraining => Training is not null;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChampion))]
+    private ChampionInfo? champion;
+
+    public bool HasChampion => Champion is not null;
+
     public bool HasError => Error is not null;
     public bool HasChecks => !IsLoading && Checks.Count > 0;
     public string RepoText => engine.RepoRoot ?? "repositório não encontrado";
@@ -61,6 +67,7 @@ public sealed partial class OverviewViewModel(EngineInfo engine) : ObservableObj
             IntegrationBlocked = report.IntegrationBlocked;
             var dataDir = report.Checks.FirstOrDefault(c => c.Label == "Pasta de dados")?.Value;
             Training = dataDir is null ? null : TrainingRuns.Latest(dataDir);
+            Champion = dataDir is null ? null : RunFiles.Champion(dataDir);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or System.Text.Json.JsonException
                                        or System.ComponentModel.Win32Exception)

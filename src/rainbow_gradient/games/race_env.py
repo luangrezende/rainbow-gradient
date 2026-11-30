@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 import gymnasium as gym
@@ -55,8 +56,9 @@ class RaceEnv(gym.Env[np.ndarray, int]):
         self.oracle = RewardOracle(config.oracle)
         self._stack = FrameStack(config.perception)
         self._steps = 0
-        self._last_frame = 0
-        self.last_frame: np.ndarray | None = None
+        self._prev_emu_frame = 0
+        self.last_frame: Frame | None = None
+        self._start_name = ""
 
     def _observe(self, frame: Frame) -> np.ndarray:
         return preprocess(frame.pixels, self.viewport, self.cfg.perception)
@@ -67,23 +69,24 @@ class RaceEnv(gym.Env[np.ndarray, int]):
         super().reset(seed=seed)
         state = self.cfg.start_states[int(self.np_random.integers(len(self.cfg.start_states)))]
         frame = self.link.load_state(state)
-        self.last_frame = frame.pixels
+        self.last_frame = frame
         signals = self.progress.read(self.link)
-        self.oracle.reset(signals.lap_progress)
+        self.oracle.reset(signals.lap_progress, signals.before_start)
+        self._start_name = Path(state).stem
         self._steps = 0
-        self._last_frame = frame.emu_frame
+        self._prev_emu_frame = frame.emu_frame
         obs = self._stack.reset(self._observe(frame))
         return obs, {"start_state": state, "emu_frame": frame.emu_frame}
 
     def step(self, action: int) -> tuple[np.ndarray, float, bool, bool, dict[str, Any]]:
         command = self.game.decode_action(int(action), self.cfg.player)
         frame, reply = self.link.step(command, self.cfg.action_repeat)
-        self.last_frame = frame.pixels
+        self.last_frame = frame
         signals = self.progress.read(self.link)
         result = self.oracle.step(signals)
         self._steps += 1
-        advanced = frame.emu_frame - self._last_frame
-        self._last_frame = frame.emu_frame
+        advanced = frame.emu_frame - self._prev_emu_frame
+        self._prev_emu_frame = frame.emu_frame
         truncated = self._steps >= self.cfg.max_steps or result.stuck
         obs = self._stack.push(self._observe(frame))
         info: dict[str, Any] = {
@@ -94,6 +97,8 @@ class RaceEnv(gym.Env[np.ndarray, int]):
             "emu_frame": frame.emu_frame,
             "frames_advanced": advanced,
             "lagged": frame.lagged,
+            "surface": signals.surface,
+            "start": self._start_name,
         }
         if result.terminated:
             info["outcome"] = EpisodeOutcome.FINISHED.value

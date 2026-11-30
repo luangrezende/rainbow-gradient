@@ -4,7 +4,11 @@ rem Se a compilacao falhar, a versao aberta continua como esta.
 setlocal
 cd /d "%~dp0"
 where uv >nul 2>nul || (echo uv nao encontrado: https://docs.astral.sh/uv/ & exit /b 1)
-uv sync --extra ml || exit /b 1
+uv sync --extra ml
+if errorlevel 1 (
+  if not exist ".venv\Scripts\rainbow-gradient.exe" exit /b 1
+  echo Motor em uso ^(treino rodando?^): mantido o ambiente Python instalado.
+)
 
 set "DOTNET_CLI_USE_MSBUILD_SERVER=0"
 set "BUILD=%~dp0artifacts\build-temp"

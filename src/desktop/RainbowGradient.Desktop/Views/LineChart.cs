@@ -89,11 +89,12 @@ public sealed class LineChart : Control
         using (ctx.PushClip(new Rect(padLeft, padTop - 1, plotW, plotH + 2)))
         {
             var dashed = new Pen(attention, 1, new DashStyle([4, 4], 0));
-            foreach (var r in refs)
+            // Rótulos lado a lado, da direita para a esquerda: linhas de referência próximas não se sobrepõem.
+            for (var i = 0; i < refs.Count; i++)
             {
-                var y = Y(r.Value);
+                var y = Y(refs[i].Value);
                 ctx.DrawLine(dashed, new Point(padLeft, y), new Point(padLeft + plotW, y));
-                Text(ctx, r.Label, new Point(padLeft + plotW - 120, y - 14), attention);
+                Text(ctx, refs[i].Label, new Point(padLeft + plotW - 120 * (i + 1), y - 14), attention);
             }
             DrawSeries(ctx, values, new Pen(muted, 1), X, Y);
             DrawSeries(ctx, smoothed, new Pen(accent, 2), X, Y);

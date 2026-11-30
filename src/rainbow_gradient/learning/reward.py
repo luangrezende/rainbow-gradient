@@ -19,6 +19,10 @@ class RaceSignals:
     game_lap: int | None = None
     finished: bool = False
     fell: bool = False
+    offroad: bool = False
+    surface: int | None = None
+    before_start: bool | None = None
+    """Corrida ainda não começou segundo o jogo; None quando a fonte não sabe."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +35,10 @@ class RewardWeights:
     reverse: float = -50.0
     stall: float = -0.05
     fall: float = -5.0
+    offroad: float = -0.15
+    offroad_progress: float = 1.0
+    """Fração do progresso paga com o kart fora da pista. Abaixo de 1, cortar caminho pela areia rende menos
+    que o mesmo trecho pelo asfalto (o avanço é consumido, mas não pago)."""
 
 
 @dataclass(slots=True)
@@ -60,14 +68,17 @@ class RewardOracle:
         self.cfg = config or OracleConfig()
         self.reset(0.0)
 
-    def reset(self, lap_progress: float) -> None:
+    def reset(self, lap_progress: float, before_start: bool | None = None) -> None:
+        """before_start: o jogo diz se a corrida ainda não começou (largada atrás da linha). Sem essa leitura, vale a
+        heurística da posição; com largada no meio da pista, a primeira passagem pela linha fecha uma volta."""
         self._origin = lap_progress
         self._last = lap_progress
         self._odometer = 0.0
         self._best = 0.0
         self._since_best = 0
         self._window: deque[float] = deque(maxlen=self.cfg.circling_window)
-        self._skip_crossings = 1 if self.cfg.grid_behind_line and lap_progress >= 0.5 else 0
+        behind = before_start if before_start is not None else lap_progress >= 0.5
+        self._skip_crossings = 1 if self.cfg.grid_behind_line and behind else 0
         self.laps = 0
         self.flag_counts: dict[str, int] = {}
 
@@ -112,10 +123,14 @@ class RewardOracle:
             laps_before = self._laps_at(self._best)
             self._best = self._odometer
             self._since_best = 0
-            terms["progress"] = w.progress * gained
+            paid = w.offroad_progress if s.offroad else 1.0
+            if paid > 0:
+                terms["progress"] = w.progress * gained * paid
             cps = int(self._position(self._best) * n) - cps_before
-            if cps:
-                terms["checkpoint"] = w.checkpoint * cps
+            if cps and paid > 0:
+                terms["checkpoint"] = w.checkpoint * cps * paid
+            if paid < 1.0:
+                flags.add("offroad_progress_withheld")
             new_laps = self._laps_at(self._best) - laps_before
             if new_laps:
                 self.laps += new_laps
@@ -131,6 +146,9 @@ class RewardOracle:
         if s.fell:
             terms["fall"] = w.fall
             flags.add("fall")
+        if s.offroad:
+            terms["offroad"] = w.offroad
+            flags.add("offroad")
         if s.game_lap is not None and s.game_lap != self.laps:
             flags.add("lap_mismatch")
 

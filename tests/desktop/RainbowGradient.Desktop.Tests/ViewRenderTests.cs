@@ -84,10 +84,38 @@ public sealed class ViewRenderTests
             Assert.Empty(errors);
             Assert.True(vm.HasRun);
             Assert.Equal(60, vm.CheckpointSeries.Count);
+            Assert.Equal(60, vm.OffroadSeries.Count);
+            Assert.Equal(60.0, vm.OffroadSeries[0]);
+            Assert.True(vm.HasOffroad);
             Assert.True(vm.Decision.HasData);
             Assert.Equal(9, vm.Decision.Probabilities.Count);
             Assert.Contains(vm.Decision.Buttons, b => b.Label == "B" && b.IsOn);
             Assert.Contains(vm.Decision.StepTerms, t => t.IsPenalty);
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Training_charts_include_episodes_of_runs_it_continued_from() => OnUiThread(() =>
+    {
+        var home = Directory.CreateTempSubdirectory("rg-chain").FullName;
+        try
+        {
+            var first = TelemetryFixture.Write(home, episodes: 30, name: "smk-ppo-a");
+            File.SetLastWriteTimeUtc(Path.Combine(first, "meta.json"), DateTime.UtcNow.AddHours(-1));
+            TelemetryFixture.Write(home, episodes: 5, name: "smk-ppo-b", resumedFrom: Path.Combine(first, "model.zip"));
+            var vm = new TrainingViewModel(new EngineInfo(null, null, "sem motor"), home, autoRefresh: false);
+
+            Assert.EndsWith("smk-ppo-b", vm.RunDir);
+            Assert.Equal(35, vm.CheckpointSeries.Count);
+            Assert.Equal("35", vm.EpisodesText);
+            Assert.Equal("5 neste treino", vm.EpisodesDetail);
+            Assert.Contains("1 treinos anteriores", vm.RunDetail);
+            Assert.Contains("areia -0,30 por passo e progresso na areia não pago", vm.RunDetail);
         }
         finally
         {

@@ -9,7 +9,8 @@ import pytest
 pytest.importorskip("stable_baselines3")
 
 from rainbow_gradient.games.smk.adapter import SuperMarioKart  # noqa: E402
-from rainbow_gradient.training.telemetry import decision_snapshot, net_input_png, write_atomic  # noqa: E402
+from rainbow_gradient.runtime.worker import net_input_png  # noqa: E402
+from rainbow_gradient.training.telemetry import decision_snapshot, write_atomic  # noqa: E402
 
 
 def test_net_input_png_tiles_frames_oldest_to_newest():

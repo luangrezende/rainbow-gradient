@@ -16,6 +16,9 @@ VERSUS = "versus"
 
 DRIVER_VIEW = Rect(0.0, 0.0, 1.0, 0.5)
 MAP_VIEW = Rect(0.0, 0.5, 1.0, 1.0)
+# Match Race de 2 jogadores, medido no frame real: P1 na metade de cima, P2 na de baixo, cada uma do mesmo tamanho da
+# visão do piloto em 1 jogador.
+VERSUS_VIEWPORTS = {1: Rect(0.0, 0.0, 1.0, 0.5), 2: Rect(0.0, 0.5, 1.0, 1.0)}
 
 
 @dataclass(frozen=True, slots=True)

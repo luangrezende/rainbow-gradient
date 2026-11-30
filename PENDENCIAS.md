@@ -62,11 +62,26 @@
 - Categoria: geral
 - Data: 2026-11-30
 - Local: docs/IMPLEMENTATION-STATUS.md
-- Problema: PPO já treina no Super Mario Kart real e o desktop tem Overview, Treino e Visão; falta: treino e avaliação reais, híbrido, rivais persistentes, VS, treino paralelo, ONNX e as demais telas (Games, Play, Demonstrations, Training Lab, Rivals, Experiments, Resources, Settings)
+- Problema: PPO treina no Super Mario Kart real, há Rival persistente (champion/challenger) e corrida contra ele no Match Race; o desktop tem Overview, Treino e Visão. Falta: híbrido BC+RL com demonstrações reais, treino paralelo, ONNX e as demais telas (Games, Demonstrations, Training Lab, Rivals, Experiments, Resources, Settings)
 - Impacto: não avaliado
 - Evidência: IMPLEMENTATION-STATUS.md
 - Solução sugerida: Seguir a ordem da seção 18 depois de fechar a integração real
 - Origem: sessão inicial neural-rival
+
+### PEND-009 — Treino cai quando um controle USB desconecta
+- Prioridade: P2
+- Categoria: geral
+- Data: 2026-11-30
+- Local: src/rainbow_gradient/bridge/launcher.py (config do EmuHawk), cli/smk.py (cmd_train)
+- Problema: o treino 20261130-192432 morreu aos 7,7 min com `ConnectionResetError`; a última linha do log do EmuHawk é "Disconnecting SDL gamepad ... SimRuito Pedals" e o processo sumiu. O treino não se recupera: salva o modelo, mas não reabre o EmuHawk nem promove
+- Impacto: treino longo perdido sem aviso quando um dispositivo USB cai
+- Evidência: `%LOCALAPPDATA%\RainbowGradient\runs\smk-ppo-20261130-192432\report.json` (campo error) e `emuhawk\emuhawk.log`
+uns\smk-ppo-20261130-192432
+eport.json` (error) e `emuhawk\emuhawk.log`
+- Solução sugerida: confirmar no código do BizHawk 2.11 se dá para desligar a entrada SDL no config da instância de treino (ela não precisa de controle físico); senão, reabrir o EmuHawk e continuar o `learn` do ponto salvo. Aceite: desconectar a pedaleira no meio do treino e o treino seguir
+- Origem: limpeza para o GitHub
+
+## Resolvidas
 
 ### PEND-008 — SMK: calibrar viewports do VS 2 jogadores
 - Prioridade: P3
@@ -78,8 +93,7 @@
 - Evidência: SuperMarioKart.viewport(VERSUS) levanta erro sem calibração
 - Solução sugerida: Entrar no Match Race 2P, capturar frames e medir as duas regiões; teste que o crop do P2 não tem pixel do P1
 - Origem: SMK primeiro jogo
-
-## Resolvidas
+- Resolvido: 2026-11-30 — Match Race 2P medido no frame real (P1 metade de cima, P2 metade de baixo, `VERSUS_VIEWPORTS`); `smk play` com a IA no P2
 
 ### PEND-002 — PyTorch CUDA e Stable-Baselines3 não instalados
 - Prioridade: P2

@@ -6,7 +6,7 @@ from gymnasium.utils.env_checker import check_env
 
 from rainbow_gradient.core.contracts import Frame
 from rainbow_gradient.games.mk64.adapter import MarioKart64
-from rainbow_gradient.games.mk64.env import EnvConfig, MarioKart64Env
+from rainbow_gradient.games.race_env import EnvConfig, RaceEnv
 from rainbow_gradient.learning.reward import OracleConfig, RaceSignals
 from rainbow_gradient.perception.pipeline import PerceptionConfig
 
@@ -49,7 +49,7 @@ def _env(**kw):
         oracle=OracleConfig(laps_to_finish=1),
         **kw,
     )
-    return MarioKart64Env(FakeLink(), FakeProgress(), MarioKart64(), cfg)
+    return RaceEnv(FakeLink(), FakeProgress(), MarioKart64(), cfg)
 
 
 def test_passes_gymnasium_env_checker():
@@ -86,4 +86,4 @@ def test_observation_carries_only_pixels_and_commands_target_own_port():
 
 def test_requires_start_state():
     with pytest.raises(ValueError):
-        MarioKart64Env(FakeLink(), FakeProgress(), MarioKart64(), EnvConfig())
+        RaceEnv(FakeLink(), FakeProgress(), MarioKart64(), EnvConfig())

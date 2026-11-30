@@ -1,7 +1,7 @@
 [project]
 name = "rainbow-gradient"
 version = "0.1.0"
-description = "Neural Rival: adversários neurais que aprendem a pilotar jogos de corrida emulados, começando por Mario Kart 64."
+description = "Neural Rival: rivais neurais que aprendem a pilotar jogos de corrida de SNES emulados, vendo só os pixels."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"

@@ -38,6 +38,7 @@ public sealed partial class DecisionViewModel : ObservableObject
         ["reverse"] = "Contramão",
         ["stall"] = "Parado",
         ["fall"] = "Queda",
+        ["offroad"] = "Fora da pista (areia)",
     };
 
     public ObservableCollection<ButtonChip> Buttons { get; } = [];
@@ -82,8 +83,8 @@ public sealed partial class DecisionViewModel : ObservableObject
         }
         ActionLabel = d.ActionLabel;
         ValueText = d.Value.ToString("+0.00;-0.00", Pt);
-        var lapFraction = checkpointsPerLap > 0 ? d.Checkpoints / checkpointsPerLap : 0;
-        ProgressText = $"{d.Checkpoints.ToString("0.#", Pt)} checkpoints ({lapFraction.ToString("P0", Pt)} de volta) · {d.Laps} voltas";
+        var laps = checkpointsPerLap > 0 ? d.Checkpoints / checkpointsPerLap : 0;
+        ProgressText = $"{d.Checkpoints.ToString("0.#", Pt)} checkpoints ({laps.ToString("0.0", Pt)} voltas de pista) · {d.Laps} voltas completas";
         EpisodeText = $"episódio {d.Episode.ToString("N0", Pt)} · passo {d.Step.ToString("N0", Pt)}";
         StepRewardText = d.RewardTerms.Values.Sum().ToString("+0.000;-0.000", Pt);
         EpisodeRewardText = d.EpisodeTerms.Values.Sum().ToString("+0.00;-0.00", Pt);

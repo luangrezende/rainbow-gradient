@@ -89,6 +89,22 @@ def test_real_smk_checkpoint_and_lap_behave_as_mapped(tmp_path):
         inst.stop()
 
 
+def test_real_smk_surface_reads_road_then_sand(tmp_path):
+    emu, rom = _configured()
+    inst = EmuHawkInstance(emu, rom, tmp_path / "sand", player=1)
+    try:
+        link = _smk_link(inst)
+        seen = []
+        for buttons, n in (({"B": True}, 40), ({"B": True, "Left": True}, 25), ({"B": True}, 30)):
+            for _ in range(n):
+                link.step(ControllerCommand(1, buttons, {}), repeat=2)
+                seen.append(int(link.read_memory("WRAM", 0x10AE, "u8")))
+        assert seen[0] == 64, "largada é asfalto"
+        assert 84 in seen[40:], "virando para a esquerda o kart entra na areia"
+    finally:
+        inst.stop()
+
+
 def test_real_mk64_handshake(instance):
     if not _is_mk64(instance.rom):
         pytest.skip("BLOCKED: a ROM configurada não é Mario Kart 64")

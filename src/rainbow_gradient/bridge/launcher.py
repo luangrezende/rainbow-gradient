@@ -75,6 +75,24 @@ def _kill_with_parent(process: subprocess.Popen[bytes]) -> object | None:
     return job
 
 
+BSNES_CORE = "BizHawk.Emulation.Cores.Nintendo.BSNES.BsnesCore"
+
+
+def two_player_config(emuhawk: Path, target: Path) -> Path | None:
+    """Como quiet_config, mais o controle 2 do SNES ligado como gamepad (o BSNES do BizHawk deixa a porta 2 vazia).
+
+    Arquivo separado: os savestates de 1 jogador foram criados com a porta 2 vazia e continuam no config padrão."""
+    path = quiet_config(emuhawk, target)
+    if path is None:
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    sync = data.setdefault("CoreSyncSettings", {})
+    if sync.get(BSNES_CORE, {}).get("RightPort") != 1:
+        sync[BSNES_CORE] = {**sync.get(BSNES_CORE, {}), "RightPort": 1}
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return path
+
+
 def quiet_config(emuhawk: Path, target: Path) -> Path | None:
     """Config do EmuHawk só destas instâncias: sem o aviso de Administrador e sem som.
 
@@ -113,6 +131,8 @@ class EmuHawkInstance:
     savestate: Path | None = None
     chromeless: bool = False
     config: Path | None = None
+    setup_ports: tuple[int, ...] = ()
+    """Portas extras controladas só no preparo de savestates (menus de 2 jogadores). Nunca em jogo contra humano."""
     link: BizHawkLink | None = field(default=None, init=False)
     process: subprocess.Popen[bytes] | None = field(default=None, init=False)
     job: object | None = field(default=None, init=False)
@@ -124,7 +144,8 @@ class EmuHawkInstance:
             f"--socket-port={port}",
             f"--mmf={mmf_name}",
             f"--lua={BRIDGE_LUA}",
-            f"--userdata=player:{self.player};timeout_ms:{self.timeout_ms}",
+            f"--userdata=player:{self.player};timeout_ms:{self.timeout_ms}"
+            + (f";setup_ports:{'-'.join(map(str, self.setup_ports))}" if self.setup_ports else ""),
         ]
         if self.config is not None:
             args.append(f"--config={self.config}")

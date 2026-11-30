@@ -75,9 +75,14 @@
               <TextBlock Classes="colhead" Text="RIVAL ATUAL" />
             </Border>
             <StackPanel Margin="16,14" Spacing="6">
-              <TextBlock Text="Nenhum rival promovido" FontWeight="SemiBold" />
-              <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasTraining}"
-                         Text="O primeiro rival nasce de treino no jogo real e só é promovido quando completar voltas melhor que as baselines." />
+              <TextBlock Text="Nenhum rival promovido" FontWeight="SemiBold" IsVisible="{Binding !HasChampion}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasChampion}"
+                         Text="O primeiro rival nasce de treino no jogo real e só é promovido quando for melhor, medido numa corrida largando do GO." />
+              <StackPanel Spacing="2" IsVisible="{Binding HasChampion}">
+                <TextBlock Classes="metric" Text="{Binding Champion.Headline, FallbackValue=''}" />
+                <TextBlock Text="{Binding Champion.Detail, FallbackValue=''}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted caption" Text="{Binding Champion.Source, StringFormat='Promovido de {0}', FallbackValue=''}" TextWrapping="Wrap" />
+              </StackPanel>
               <StackPanel Spacing="4" IsVisible="{Binding HasTraining}">
                 <TextBlock Classes="colhead" Text="ÚLTIMO TREINO" Margin="0,6,0,0" />
                 <TextBlock Text="{Binding Training.Headline, FallbackValue=''}" TextWrapping="Wrap" />

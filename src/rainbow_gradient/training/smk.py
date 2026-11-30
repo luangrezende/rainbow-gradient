@@ -9,38 +9,71 @@ import json
 import statistics
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from rainbow_gradient.bridge.launcher import EmuHawkInstance
+from rainbow_gradient.games.catalog import SMK_PERCEPTION
 from rainbow_gradient.games.race_env import EnvConfig, RaceEnv
 from rainbow_gradient.games.ram_progress import MemoryMap, RamProgressSource
 from rainbow_gradient.games.smk.adapter import TIME_TRIAL, SuperMarioKart
-from rainbow_gradient.learning.reward import OracleConfig
+from rainbow_gradient.learning.reward import OracleConfig, RewardWeights
 from rainbow_gradient.perception.pipeline import PerceptionConfig
 from rainbow_gradient.settings import Settings, data_home
 
 REPO = Path(__file__).resolve().parents[3]
 MEMORY_MAP = REPO / "configs" / "memory-maps" / "smk-mario-circuit-1.toml"
 START_STATE = "smk-mc1-tt-go.State"
+GRID_STATE = "smk-mc1-tt-start.State"
+CHECKPOINTS_PER_LAP = 30
+ASPHALT_SURFACE = 64
+# Da ordem do ganho típico de progresso por passo no asfalto (~0,35). Sozinha não basta: entre os checkpoints 18 e 22
+# da Mario Circuit 1 a reta pela areia é mais curta que o asfalto, então o progresso feito na areia também não é pago.
+OFFROAD_PENALTY = 0.30
 
 
 @dataclass(slots=True)
 class SmkRunConfig:
     speed_percent: int = 800
+    curriculum: bool = True
     action_repeat: int = 4
     max_steps: int = 1500
-    perception: PerceptionConfig = field(
-        default_factory=lambda: PerceptionConfig(width=96, height=48, stack=4)
-    )
+    perception: PerceptionConfig = SMK_PERCEPTION
     oracle: OracleConfig = field(
         default_factory=lambda: OracleConfig(
-            checkpoints_per_lap=30, laps_to_finish=5, stall_steps=40, stuck_steps=150, max_step_delta=0.1
+            weights=RewardWeights(offroad=-OFFROAD_PENALTY, offroad_progress=0.0),
+            checkpoints_per_lap=CHECKPOINTS_PER_LAP,
+            laps_to_finish=5,
+            stall_steps=40,
+            stuck_steps=150,
+            max_step_delta=0.1,
         )
     )
+
+
+def with_offroad_penalty(run: SmkRunConfig, penalty: float) -> SmkRunConfig:
+    """Mesma configuração com outra penalidade por passo na areia (valor positivo; vira negativo na recompensa)."""
+    if penalty < 0:
+        raise ValueError("informe a penalidade como número positivo")
+    run.oracle = replace(run.oracle, weights=replace(run.oracle.weights, offroad=-penalty))
+    return run
+
+
+CURRICULUM_PATTERN = "smk-mc1-tt-cp*.State"
+
+
+def start_states(run: SmkRunConfig, states_dir: Path | None = None) -> list[str]:
+    """Largadas sorteadas a cada episódio: o GO em dobro e, com currículo, os pontos no meio da pista
+    (antes do trecho que a policy ainda erra). Corrida contra humano nunca usa isto."""
+    folder = states_dir or data_home() / "states"
+    go = str(folder / START_STATE)
+    picks = [go, go]
+    if run.curriculum:
+        picks += [str(p) for p in sorted(folder.glob(CURRICULUM_PATTERN))]
+    return picks if len(picks) > 2 else [go]
 
 
 def open_env(run: SmkRunConfig, workdir: Path, chromeless: bool = False) -> tuple[EmuHawkInstance, RaceEnv]:
@@ -54,7 +87,7 @@ def open_env(run: SmkRunConfig, workdir: Path, chromeless: bool = False) -> tupl
     if link.hello.system_id != "SNES":
         inst.stop()
         raise RuntimeError(f"a ROM configurada é {link.hello.system_id}, não SNES")
-    progress = RamProgressSource(MemoryMap.load(MEMORY_MAP, link.hello.rom_hash))
+    progress = RamProgressSource(load_memory_map(link.hello.rom_hash))
     if run.speed_percent != 100:
         link.set_speed(run.speed_percent)
     cfg = EnvConfig(
@@ -62,7 +95,7 @@ def open_env(run: SmkRunConfig, workdir: Path, chromeless: bool = False) -> tupl
         player=1,
         action_repeat=run.action_repeat,
         max_steps=run.max_steps,
-        start_states=[str(state)],
+        start_states=start_states(run),
         perception=run.perception,
         oracle=run.oracle,
     )
@@ -105,7 +138,7 @@ def summarize(rows: list[EpisodeStats]) -> dict[str, Any]:
         "progress_median": round(statistics.median(prog), 4),
         "progress_min": round(min(prog), 4),
         "progress_max": round(max(prog), 4),
-        "checkpoints_median": round(statistics.median(prog) * 30, 1),
+        "checkpoints_median": round(statistics.median(prog) * CHECKPOINTS_PER_LAP, 1),
         "laps_max": max(r.laps for r in rows),
         "reward_median": round(statistics.median(r.reward for r in rows), 2),
         "steps_median": statistics.median(r.steps for r in rows),
@@ -142,6 +175,10 @@ def latest_baselines() -> dict[str, float]:
 
 def run_config_dict(run: SmkRunConfig) -> dict[str, Any]:
     return asdict(run)
+
+
+def load_memory_map(rom_sha1: str) -> MemoryMap:
+    return MemoryMap.load(MEMORY_MAP, rom_sha1)
 
 
 def now_tag() -> str:

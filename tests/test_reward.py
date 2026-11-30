@@ -66,6 +66,26 @@ def test_grid_behind_line_does_not_close_a_lap_on_first_crossing():
     assert o.laps == 1
 
 
+def test_mid_track_start_counts_first_line_crossing_as_a_lap():
+    o = RewardOracle(OracleConfig(laps_to_finish=5))
+    o.reset(0.57, before_start=False)
+    pos = 0.57
+    for _ in range(25):
+        pos = (pos + 0.02) % 1.0
+        o.step(RaceSignals(pos))
+    assert o.laps == 1
+
+
+def test_game_saying_race_not_started_skips_first_crossing_even_near_line():
+    o = RewardOracle()
+    o.reset(0.2, before_start=True)
+    pos = 0.2
+    for _ in range(45):
+        pos = (pos + 0.02) % 1.0
+        o.step(RaceSignals(pos))
+    assert o.laps == 0
+
+
 def test_teleport_is_flagged_and_not_paid():
     o = RewardOracle()
     o.reset(0.10)
@@ -93,6 +113,43 @@ def test_fall_and_lap_mismatch_flags():
     o.reset(0.2)
     r = o.step(RaceSignals(0.2, game_lap=2, fell=True))
     assert r.reward.terms["fall"] == -7 and {"fall", "lap_mismatch"} <= r.flags
+
+
+def test_offroad_is_penalized_every_step_and_flagged():
+    o = RewardOracle(OracleConfig(weights=RewardWeights(offroad=-0.2)))
+    o.reset(0.2)
+    on_sand = o.step(RaceSignals(0.21, offroad=True))
+    on_road = o.step(RaceSignals(0.22))
+    assert on_sand.reward.terms["offroad"] == -0.2 and "offroad" in on_sand.flags
+    assert "offroad" not in on_road.reward.terms and "offroad" not in on_road.flags
+    assert on_sand.reward.total < on_road.reward.total
+
+
+def test_progress_made_on_sand_is_consumed_but_not_paid():
+    o = RewardOracle(
+        OracleConfig(weights=RewardWeights(offroad=-0.3, offroad_progress=0.0), checkpoints_per_lap=10)
+    )
+    o.reset(0.07)
+    cut = o.step(RaceSignals(0.11, offroad=True))
+    assert "progress" not in cut.reward.terms and "checkpoint" not in cut.reward.terms
+    assert cut.reward.terms["offroad"] == -0.3 and "offroad_progress_withheld" in cut.flags
+    back = o.step(RaceSignals(0.12))
+    assert back.reward.terms["progress"] == pytest.approx(1.0), "só o avanço feito no asfalto é pago"
+
+
+def test_shortcut_through_sand_pays_less_than_same_stretch_on_road():
+    w = RewardWeights(offroad=-0.3, offroad_progress=0.0)
+
+    def run(offroad_steps):
+        o = RewardOracle(OracleConfig(weights=w))
+        o.reset(0.1)
+        total, pos = 0.0, 0.1
+        for i in range(20):
+            pos += 0.01
+            total += o.step(RaceSignals(pos, offroad=i < offroad_steps)).reward.total
+        return total
+
+    assert run(offroad_steps=10) < run(offroad_steps=0)
 
 
 def test_out_of_range_signal_is_rejected():

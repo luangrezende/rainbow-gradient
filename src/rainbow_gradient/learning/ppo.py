@@ -23,6 +23,7 @@ class PpoConfig:
     gae_lambda: float = 0.95
     clip_range: float = 0.1
     ent_coef: float = 0.01
+    target_kl: float | None = None
     seed: int = 0
     device: str = "auto"
 
@@ -39,6 +40,7 @@ def make_ppo(env: gym.Env[Any, Any], cfg: PpoConfig, tensorboard_log: str | None
         gae_lambda=cfg.gae_lambda,
         clip_range=cfg.clip_range,
         ent_coef=cfg.ent_coef,
+        target_kl=cfg.target_kl,
         seed=cfg.seed,
         device=str(resolve_device(cfg.device)),
         tensorboard_log=tensorboard_log,

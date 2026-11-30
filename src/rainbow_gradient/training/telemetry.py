@@ -11,28 +11,19 @@ Um arquivo `stop` na pasta pede para o treino parar e salvar.
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import time
 from pathlib import Path
 from typing import Any
 
-import cv2
 import numpy as np
 import torch
 from stable_baselines3.common.callbacks import BaseCallback
 
+from rainbow_gradient.runtime.worker import net_input_png
+
 TELEMETRY_VERSION = 1
-
-
-def net_input_png(obs: np.ndarray) -> str:
-    """(C, H, W) uint8 -> quadros lado a lado, do mais antigo ao atual, em PNG base64."""
-    tiles = np.concatenate(list(obs), axis=1) if obs.ndim == 3 else obs
-    ok, buf = cv2.imencode(".png", np.ascontiguousarray(tiles))
-    if not ok:
-        raise RuntimeError("falha ao codificar PNG")
-    return base64.b64encode(buf.tobytes()).decode("ascii")
 
 
 def write_atomic(path: Path, payload: dict[str, Any], attempts: int = 10) -> None:
@@ -104,6 +95,7 @@ class TelemetryCallback(BaseCallback):
         self._last = 0.0
         self._t0 = time.perf_counter()
         self._steps0 = 0
+        self.offroad_steps = 0
         self.telemetry_errors = 0
         self.last_telemetry_error = ""
 
@@ -127,6 +119,8 @@ class TelemetryCallback(BaseCallback):
         info = self.locals["infos"][0]
         action = int(np.asarray(self.locals["actions"]).reshape(-1)[0])
         self.step_in_episode += 1
+        if "offroad" in info.get("flags", ()):
+            self.offroad_steps += 1
         for k, v in info.get("reward_terms", {}).items():
             self.terms[k] = self.terms.get(k, 0.0) + float(v)
         now = time.perf_counter()
@@ -167,11 +161,14 @@ class TelemetryCallback(BaseCallback):
                     "laps": int(info.get("laps", 0)),
                     "outcome": info.get("outcome", ""),
                     "terms": {k: round(v, 3) for k, v in self.terms.items()},
+                    "offroad_steps": self.offroad_steps,
+                    "start": info.get("start", ""),
                 },
             )
             self.episode += 1
             self.step_in_episode = 0
             self.terms = {}
+            self.offroad_steps = 0
         if (self.run_dir / "stop").exists():
             return False
         return self.deadline is None or time.monotonic() < self.deadline

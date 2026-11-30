@@ -22,6 +22,7 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
     private JsonlTail<EpisodeRecord>? episodeTail;
     private JsonlTail<UpdateRecord>? updateTail;
     private DateTime liveStamp;
+    private int historyCount;
     private RunMeta? meta;
 
     public TrainingViewModel(EngineInfo engine, string? dataHome = null, bool autoRefresh = true)
@@ -49,6 +50,7 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool isStarting;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasError))] private string? error;
     [ObservableProperty] private string episodesText = "–";
+    [ObservableProperty] private string episodesDetail = "";
     [ObservableProperty] private string timestepsText = "–";
     [ObservableProperty] private string bestText = "–";
     [ObservableProperty] private string recentText = "–";
@@ -59,6 +61,11 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
     [ObservableProperty] private IReadOnlyList<double> rewardSeries = [];
     [ObservableProperty] private IReadOnlyList<double> rewardSmoothed = [];
     [ObservableProperty] private IReadOnlyList<double> entropySeries = [];
+    [ObservableProperty] private IReadOnlyList<double> offroadSeries = [];
+    [ObservableProperty] private IReadOnlyList<double> offroadSmoothed = [];
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasOffroad))] private string offroadText = "";
+
+    public bool HasOffroad => OffroadText.Length > 0;
     [ObservableProperty] private IReadOnlyList<ChartReference> baselineRefs = [];
 
     public bool HasRun => RunDir is not null;
@@ -113,12 +120,23 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
             return;
         }
         meta = RunFiles.ReadJson<RunMeta>(Path.Combine(dir, "meta.json"));
+        var earlierRuns = LoadHistory(meta);
+        historyCount = episodes.Count;
         episodeTail = new JsonlTail<EpisodeRecord>(Path.Combine(dir, "episodes.jsonl"));
         updateTail = new JsonlTail<UpdateRecord>(Path.Combine(dir, "updates.jsonl"));
         RunTitle = meta is null ? Path.GetFileName(dir) : $"{meta.Game} · {meta.Track} · {meta.Method}";
         RunDetail = meta is null ? "" :
             $"run {meta.Run} · orçamento {meta.MinutesBudget.ToString("0", Pt)} min" +
-            (meta.ResumedFrom is null ? " · do zero" : " · continuando o modelo anterior");
+            (meta.RewardWeights.TryGetValue("offroad", out var sand) ? $" · areia {sand.ToString("0.00", Pt)} por passo" : "") +
+            (meta.RewardWeights.TryGetValue("offroad_progress", out var paid) && paid < 1
+                ? paid == 0 ? " e progresso na areia não pago" : $" e progresso na areia pago a {paid.ToString("P0", Pt)}"
+                : "") +
+            (meta.ResumedFrom is null ? " · do zero" :
+                $" · continuando o modelo anterior; gráficos incluem {earlierRuns} treinos anteriores ({historyCount.ToString("N0", Pt)} episódios)");
+        if (historyCount > 0)
+        {
+            RebuildEpisodeSeries();
+        }
         var refs = new List<ChartReference>();
         if (meta?.Baselines.TryGetValue("accelerate", out var acc) == true)
         {
@@ -131,6 +149,35 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
         BaselineRefs = refs;
     }
 
+    /// <summary>Segue o "continuando de" de run em run e põe os episódios antigos antes; devolve quantos runs entraram.</summary>
+    private int LoadHistory(RunMeta? current)
+    {
+        var home = RunFiles.DataHome();
+        var chain = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var run = current; run?.ResumedFrom is { } model && chain.Count < 20;)
+        {
+            var dir = RunFiles.SourceRunDir(home, model, run.Started);
+            if (dir is null || !seen.Add(dir))
+            {
+                break;
+            }
+            chain.Add(dir);
+            run = RunFiles.ReadJson<RunMeta>(Path.Combine(dir, "meta.json"));
+        }
+        var loaded = 0;
+        foreach (var dir in Enumerable.Reverse(chain))
+        {
+            var old = new JsonlTail<EpisodeRecord>(Path.Combine(dir, "episodes.jsonl")).ReadNew();
+            if (old.Count > 0)
+            {
+                episodes.AddRange(old);
+                loaded++;
+            }
+        }
+        return loaded;
+    }
+
     private void RebuildEpisodeSeries()
     {
         CheckpointSeries = episodes.Select(e => e.Checkpoints).ToList();
@@ -139,9 +186,17 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
         RewardSmoothed = Smooth(RewardSeries);
         var recent = episodes.TakeLast(SmoothWindow).ToList();
         EpisodesText = episodes.Count.ToString("N0", Pt);
-        BestText = $"{episodes.Max(e => e.Checkpoints).ToString("0", Pt)} de {meta?.CheckpointsPerLap ?? 30} checkpoints" +
-                   $" · {episodes.Max(e => e.Laps)} voltas";
-        RecentText = $"{recent.Average(e => e.Checkpoints).ToString("0.0", Pt)} checkpoints nos últimos {recent.Count}";
+        EpisodesDetail = historyCount == 0 ? "" : $"{(episodes.Count - historyCount).ToString("N0", Pt)} neste treino";
+        var perLap = meta?.CheckpointsPerLap ?? 30;
+        var best = episodes.MaxBy(e => e.Checkpoints)!;
+        BestText = $"{best.Laps} voltas completas · {(best.Checkpoints / perLap).ToString("0.0", Pt)} voltas de pista percorridas";
+        RecentText = $"{(recent.Average(e => e.Checkpoints) / perLap).ToString("0.0", Pt)} voltas de pista por episódio nos últimos {recent.Count}";
+        var measured = episodes.Where(e => e.OffroadFraction is not null).ToList();
+        OffroadSeries = measured.Select(e => e.OffroadFraction!.Value * 100).ToList();
+        OffroadSmoothed = Smooth(OffroadSeries);
+        var recentMeasured = measured.TakeLast(SmoothWindow).ToList();
+        OffroadText = recentMeasured.Count == 0 ? "" :
+            $"{recentMeasured.Average(e => e.OffroadFraction!.Value).ToString("P0", Pt)} do tempo na areia nos últimos {recentMeasured.Count} episódios";
     }
 
     private static List<double> Smooth(IReadOnlyList<double> s)
@@ -202,7 +257,11 @@ public sealed partial class TrainingViewModel : ObservableObject, IDisposable
         }
         Error = null;
         var args = new List<string> { "smk", "train", "--minutes", SelectedMinutes.ToString(CultureInfo.InvariantCulture) };
-        if (ResumeFromLatest && RunFiles.LatestModel(dataHome) is { } model)
+        if (ResumeFromLatest && File.Exists(RunFiles.ChampionModel(dataHome)))
+        {
+            args.AddRange(["--resume", "champion"]);
+        }
+        else if (ResumeFromLatest && RunFiles.LatestModel(dataHome) is { } model)
         {
             args.AddRange(["--resume", model]);
         }

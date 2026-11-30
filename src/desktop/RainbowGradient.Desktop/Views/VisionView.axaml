@@ -13,7 +13,14 @@
                      Text="O frame que o EmuHawk entrega e exatamente o que a rede neural recebe: recorte do próprio jogador, reduzido e empilhado." />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-          <Button Classes="btn primary" Command="{Binding WatchAiCommand}" IsEnabled="{Binding CanStart}"
+          <Button Classes="btn primary" Command="{Binding PlayRivalCommand}" IsEnabled="{Binding CanStart}"
+                  AutomationProperties.Name="Correr contra o Rival">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource PlayIcon}" />
+              <TextBlock Text="Correr contra o Rival" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding WatchAiCommand}" IsEnabled="{Binding CanStart}"
                   AutomationProperties.Name="Assistir a IA dirigindo com o último modelo treinado">
             <StackPanel>
               <Path Classes="icon" Data="{StaticResource PlayIcon}" />
@@ -36,6 +43,17 @@
           </Button>
         </StackPanel>
       </Grid>
+
+      <Border Classes="alert info" IsVisible="{Binding IsVersus}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon info" Data="{StaticResource InfoIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="Você é o P1 (Mario, tela de cima). O Rival é o P2 (Luigi, tela de baixo)." FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock TextWrapping="Wrap"
+                       Text="Clique na janela do BizHawk para jogar: setas = direção · Z = acelera · A = freia · E = pulo · X = item · Enter = pausa. Controle de Xbox também funciona. O Rival só vê a tela de baixo, joga em tempo real e não tem nenhuma vantagem." />
+          </StackPanel>
+        </Grid>
+      </Border>
 
       <Border Classes="alert" IsVisible="{Binding IsNullEmulator}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">

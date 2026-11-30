@@ -61,6 +61,10 @@ public sealed record EpisodeRecord
     [JsonPropertyName("laps")] public int Laps { get; init; }
     [JsonPropertyName("outcome")] public string Outcome { get; init; } = "";
     [JsonPropertyName("terms")] public Dictionary<string, double> Terms { get; init; } = [];
+    [JsonPropertyName("offroad_steps")] public int? OffroadSteps { get; init; }
+
+    /// <summary>Fração do episódio na areia; nula em runs gravados antes de o chão ser medido.</summary>
+    public double? OffroadFraction => OffroadSteps is { } n && Steps > 0 ? (double)n / Steps : null;
 }
 
 public sealed record UpdateRecord
@@ -70,6 +74,33 @@ public sealed record UpdateRecord
     [JsonPropertyName("value_loss")] public double ValueLoss { get; init; }
     [JsonPropertyName("approx_kl")] public double ApproxKl { get; init; }
     [JsonPropertyName("explained_variance")] public double ExplainedVariance { get; init; }
+}
+
+public sealed record ChampionInfo
+{
+    [JsonPropertyName("name")] public string Name { get; init; } = "Rival";
+    [JsonPropertyName("version")] public int Version { get; init; }
+    [JsonPropertyName("source")] public string Source { get; init; } = "";
+    [JsonPropertyName("metrics_view")] public ChampionMetrics Metrics { get; init; } = new();
+    [JsonPropertyName("history")] public List<ChampionMetrics> History { get; init; } = [];
+
+    public string Headline => $"{Name} v{Version}";
+
+    public string Detail => Metrics.Finished
+        ? string.Create(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"),
+            $"Termina as {Metrics.Laps} voltas em {Metrics.RaceSeconds:0.0} s · {Metrics.SandPercent:0} % do tempo na areia")
+        : $"Ainda não termina a corrida: {Metrics.Checkpoints:0} checkpoints";
+}
+
+public sealed record ChampionMetrics
+{
+    [JsonPropertyName("finished")] public bool Finished { get; init; }
+    [JsonPropertyName("laps")] public int Laps { get; init; }
+    [JsonPropertyName("checkpoints")] public double Checkpoints { get; init; }
+    [JsonPropertyName("race_seconds")] public double RaceSeconds { get; init; }
+    [JsonPropertyName("sand_percent")] public double SandPercent { get; init; }
+    [JsonPropertyName("source")] public string? Source { get; init; }
+    [JsonPropertyName("promoted_at")] public double PromotedAt { get; init; }
 }
 
 public sealed record RunEnd
@@ -86,10 +117,12 @@ public sealed record RunMeta
     [JsonPropertyName("game")] public string Game { get; init; } = "";
     [JsonPropertyName("track")] public string Track { get; init; } = "";
     [JsonPropertyName("method")] public string Method { get; init; } = "";
+    [JsonPropertyName("started")] public double Started { get; init; }
     [JsonPropertyName("minutes_budget")] public double MinutesBudget { get; init; }
     [JsonPropertyName("resumed_from")] public string? ResumedFrom { get; init; }
     [JsonPropertyName("checkpoints_per_lap")] public int CheckpointsPerLap { get; init; } = 30;
     [JsonPropertyName("baselines")] public Dictionary<string, double> Baselines { get; init; } = [];
+    [JsonPropertyName("reward_weights")] public Dictionary<string, double> RewardWeights { get; init; } = [];
 }
 
 /// <summary>Lê um .jsonl que outro processo vai acrescentando: só linhas completas, a partir de onde parou.</summary>
@@ -154,8 +187,47 @@ public static class RunFiles
             .FirstOrDefault();
     }
 
+    public static string ChampionModel(string dataHome) =>
+        System.IO.Path.Combine(dataHome, "rivals", "smk-mc1", "champion.zip");
+
+    public static ChampionInfo? Champion(string dataHome) =>
+        File.Exists(ChampionModel(dataHome))
+            ? ReadJson<ChampionInfo>(System.IO.Path.Combine(dataHome, "rivals", "smk-mc1", "champion.json"))
+            : null;
+
+    /// <summary>
+    /// Pasta do treino de onde saiu o modelo que outro treino continuou. O champion.zip é sobrescrito a cada promoção,
+    /// então vale a versão em vigor quando o treino começou, achada no histórico do campeão.
+    /// </summary>
+    public static string? SourceRunDir(string dataHome, string model, double startedAt)
+    {
+        var full = System.IO.Path.GetFullPath(model);
+        if (!string.Equals(full, System.IO.Path.GetFullPath(ChampionModel(dataHome)), StringComparison.OrdinalIgnoreCase))
+        {
+            var dir = System.IO.Path.GetDirectoryName(full);
+            return System.IO.Path.GetFileName(dir) == "checkpoints" ? System.IO.Path.GetDirectoryName(dir) : dir;
+        }
+        var source = Champion(dataHome)?.History
+            .Where(h => h.PromotedAt > 0 && h.PromotedAt < startedAt)
+            .MaxBy(h => h.PromotedAt)?.Source;
+        if (string.IsNullOrEmpty(source))
+        {
+            return null;
+        }
+        var runs = System.IO.Path.Combine(dataHome, "runs");
+        var name = source.Split('/', '\\')[0];
+        return new[] { name, "smk-ppo-" + name }
+            .Select(n => System.IO.Path.Combine(runs, n))
+            .FirstOrDefault(Directory.Exists);
+    }
+
+    /// <summary>O campeão (Rival) quando existe; senão o modelo mais treinado.</summary>
     public static string? LatestModel(string dataHome)
     {
+        if (File.Exists(ChampionModel(dataHome)))
+        {
+            return ChampionModel(dataHome);
+        }
         var runs = System.IO.Path.Combine(dataHome, "runs");
         if (!Directory.Exists(runs))
         {

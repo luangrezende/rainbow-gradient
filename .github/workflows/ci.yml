@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Motor (Python)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Dependências (sem o extra ml)
+        run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Testes (os de emulador e de PyTorch ficam SKIP no CI)
+        run: uv run pytest
+
+  desktop:
+    name: Desktop (.NET)
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_USE_MSBUILD_SERVER: "0"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - name: Build
+        run: dotnet build RainbowGradient.slnx -c Release
+      - name: Testes (inclui render headless das telas)
+        run: dotnet test RainbowGradient.slnx -c Release --no-build

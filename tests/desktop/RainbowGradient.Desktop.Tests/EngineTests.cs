@@ -97,6 +97,61 @@ public sealed class EngineTests
     }
 
     [Fact]
+    public void Champion_is_read_and_becomes_the_model_to_watch_and_continue()
+    {
+        var home = Directory.CreateTempSubdirectory("rg-champ").FullName;
+        try
+        {
+            Assert.Null(RunFiles.Champion(home));
+            var rivals = Directory.CreateDirectory(Path.Combine(home, "rivals", "smk-mc1")).FullName;
+            File.WriteAllText(Path.Combine(rivals, "champion.zip"), "x");
+            File.WriteAllText(Path.Combine(rivals, "champion.json"), """
+                {"name":"Rival","version":3,"source":"run-x/model.zip",
+                 "metrics_view":{"finished":true,"laps":5,"checkpoints":152,"race_seconds":67.5,"sand_percent":10.7}}
+                """);
+
+            var champ = RunFiles.Champion(home);
+
+            Assert.NotNull(champ);
+            Assert.Equal("Rival v3", champ.Headline);
+            Assert.Contains("5 voltas em 67,5 s", champ.Detail);
+            Assert.Equal(RunFiles.ChampionModel(home), RunFiles.LatestModel(home));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Run_continued_from_champion_traces_back_to_the_version_in_force_when_it_started()
+    {
+        var home = Directory.CreateTempSubdirectory("rg-chain").FullName;
+        try
+        {
+            var runs = Path.Combine(home, "runs");
+            var v1 = Directory.CreateDirectory(Path.Combine(runs, "smk-ppo-a")).FullName;
+            var v2 = Directory.CreateDirectory(Path.Combine(runs, "smk-ppo-b")).FullName;
+            var rivals = Directory.CreateDirectory(Path.Combine(home, "rivals", "smk-mc1")).FullName;
+            File.WriteAllText(Path.Combine(rivals, "champion.zip"), "x");
+            File.WriteAllText(Path.Combine(rivals, "champion.json"), """
+                {"name":"Rival","version":2,"source":"smk-ppo-b/model.zip","metrics_view":{},
+                 "history":[{"source":"smk-ppo-a","promoted_at":100},{"source":"b/model.zip","promoted_at":200}]}
+                """);
+            var champion = RunFiles.ChampionModel(home);
+
+            Assert.Equal(v1, RunFiles.SourceRunDir(home, champion, startedAt: 150));
+            Assert.Equal(v2, RunFiles.SourceRunDir(home, champion, startedAt: 250));
+            Assert.Null(RunFiles.SourceRunDir(home, champion, startedAt: 50));
+            Assert.Equal(v1, RunFiles.SourceRunDir(home, Path.Combine(v1, "checkpoints", "model_50000_steps.zip"), 0));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Jsonl_tail_returns_only_complete_new_lines()
     {
         var file = Path.GetTempFileName();

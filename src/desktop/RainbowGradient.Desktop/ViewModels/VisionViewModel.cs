@@ -32,7 +32,7 @@ public sealed partial class VisionViewModel(EngineInfo engine) : ObservableObjec
     private Bitmap? netFrame;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNullEmulator))]
+    [NotifyPropertyChangedFor(nameof(IsNullEmulator), nameof(IsVersus))]
     private string mode = "";
 
     [ObservableProperty]
@@ -99,6 +99,20 @@ public sealed partial class VisionViewModel(EngineInfo engine) : ObservableObjec
         }
         Launch(["smk", "watch", "--model", model, "--fps", "12"], model);
     }
+
+    [RelayCommand]
+    private void PlayRival()
+    {
+        if (!File.Exists(RunFiles.ChampionModel(RunFiles.DataHome())))
+        {
+            Error = "Ainda não há Rival (campeão). Treine na tela Treino e promova um modelo.";
+            State = VisionState.Failed;
+            return;
+        }
+        Launch(["smk", "play", "--model", "champion", "--fps", "12"], RunFiles.ChampionModel(RunFiles.DataHome()));
+    }
+
+    public bool IsVersus => Mode == "versus";
 
     private void Launch(string[] workerArgs, string? model)
     {
