@@ -1,0 +1,367 @@
+<!-- Tokens, ícones e classes do My Buddy (my-buddy/src/MyBuddy.Desktop/Views/Styles.axaml), copiados para os dois
+     apps terem a mesma identidade sem dependência de runtime entre eles. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RainbowGradient.Desktop.ViewModels">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="WindowBrush" Color="#F9F9F9" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="PanelAltBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="SectionDividerBrush" Color="#E3E3E3" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#8A8A8A" />
+          <SolidColorBrush x:Key="TextBrush" Color="#1B1B1B" />
+          <SolidColorBrush x:Key="MutedTextBrush" Color="#5D5D5D" />
+          <SolidColorBrush x:Key="StatusNeutralBrush" Color="#8A8A8A" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#0F6CBD" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#0E62AB" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#0C5A9E" />
+          <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="StatusSuccessBrush" Color="#107C41" />
+          <SolidColorBrush x:Key="StatusSuccessFillBrush" Color="#DFF6DD" />
+          <SolidColorBrush x:Key="StatusAttentionBrush" Color="#9D5D00" />
+          <SolidColorBrush x:Key="StatusAttentionFillBrush" Color="#FFF4CE" />
+          <SolidColorBrush x:Key="StatusErrorBrush" Color="#C42B1C" />
+          <SolidColorBrush x:Key="StatusErrorFillBrush" Color="#FDE7E9" />
+          <SolidColorBrush x:Key="NavSelectedBrush" Color="#EAEAEA" />
+          <SolidColorBrush x:Key="PendingBrush" Color="#F2A93B" />
+          <SolidColorBrush x:Key="OnPendingBrush" Color="#1F1400" />
+          <SolidColorBrush x:Key="FrameBackdropBrush" Color="#E9E9E9" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="WindowBrush" Color="#202020" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#2B2B2B" />
+          <SolidColorBrush x:Key="PanelAltBrush" Color="#262626" />
+          <SolidColorBrush x:Key="SectionDividerBrush" Color="#353535" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#8C8C8C" />
+          <SolidColorBrush x:Key="TextBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="MutedTextBrush" Color="#B5B5B5" />
+          <SolidColorBrush x:Key="StatusNeutralBrush" Color="#8C8C8C" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#4CC2FF" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#47B1E8" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#42A1D2" />
+          <SolidColorBrush x:Key="OnAccentBrush" Color="#001A2B" />
+          <SolidColorBrush x:Key="StatusSuccessBrush" Color="#6CCB5F" />
+          <SolidColorBrush x:Key="StatusSuccessFillBrush" Color="#393D1B" />
+          <SolidColorBrush x:Key="StatusAttentionBrush" Color="#FCE100" />
+          <SolidColorBrush x:Key="StatusAttentionFillBrush" Color="#433519" />
+          <SolidColorBrush x:Key="StatusErrorBrush" Color="#FF99A4" />
+          <SolidColorBrush x:Key="StatusErrorFillBrush" Color="#442726" />
+          <SolidColorBrush x:Key="NavSelectedBrush" Color="#2D2D2D" />
+          <SolidColorBrush x:Key="PendingBrush" Color="#F2A93B" />
+          <SolidColorBrush x:Key="OnPendingBrush" Color="#1F1400" />
+          <SolidColorBrush x:Key="FrameBackdropBrush" Color="#141414" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+      <Color x:Key="SystemAccentColor">#0078D4</Color>
+      <Color x:Key="SystemAccentColorDark1">#0F6CBD</Color>
+      <Color x:Key="SystemAccentColorLight2">#4CC2FF</Color>
+
+      <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI, fonts:Inter#Inter</FontFamily>
+      <StreamGeometry x:Key="WarningIcon">M8 1.75l6.75 11.75H1.25zM8 6v3.5M8 11.25v0.5</StreamGeometry>
+      <StreamGeometry x:Key="ErrorIcon">M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM8 4.5v4M8 10.75v0.5</StreamGeometry>
+      <StreamGeometry x:Key="SuccessIcon">M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM5.25 8.25l1.75 1.75l3.75-4</StreamGeometry>
+      <StreamGeometry x:Key="InfoIcon">M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM8 7.25v4M8 4.75v0.5</StreamGeometry>
+      <StreamGeometry x:Key="IdleIcon">M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM5.5 8h5</StreamGeometry>
+      <StreamGeometry x:Key="HomeIcon">M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3v-3.5h2V13h3V6.5</StreamGeometry>
+      <StreamGeometry x:Key="EyeIcon">M1.5 8c1.6-3 3.8-4.5 6.5-4.5s4.9 1.5 6.5 4.5c-1.6 3-3.8 4.5-6.5 4.5S3.1 11 1.5 8zM8 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4z</StreamGeometry>
+      <StreamGeometry x:Key="PlayIcon">M5 3l8 5l-8 5z</StreamGeometry>
+      <StreamGeometry x:Key="StopIcon">M4 4h8v8H4z</StreamGeometry>
+      <StreamGeometry x:Key="SyncIcon">M13 3.5v3h-3M3 12.5v-3h3M12.6 6.5A5 5 0 0 0 3.6 5M3.4 9.5a5 5 0 0 0 9 1.5</StreamGeometry>
+      <StreamGeometry x:Key="ChartIcon">M2.5 13.5h11M2.5 13.5V2.5M4.5 11l3-4l2.5 2.5l3.5-5</StreamGeometry>
+
+      <DataTemplate x:Key="TermRowTemplate" x:DataType="vm:TermRow">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+          <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Classes="mono" Classes.gain="{Binding IsGain}" Classes.penalty="{Binding IsPenalty}"
+                     Text="{Binding Value}" />
+        </Grid>
+      </DataTemplate>
+
+      <!-- Marca: três faixas de pista em curva, só traço, no azul de destaque. -->
+      <StreamGeometry x:Key="BrandIcon">M2 13.5C2 7.5 6.5 2.5 13.5 2.5M5 13.5C5 9.2 8.5 5.5 13.5 5.5M8 13.5C8 11 10.5 8.5 13.5 8.5</StreamGeometry>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, fonts:Inter#Inter" />
+    <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="LineHeight" Value="28" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.caption, SelectableTextBlock.caption">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="LineHeight" Value="16" />
+  </Style>
+  <Style Selector="TextBlock.colhead">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.metric">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFeatures" Value="+tnum" />
+  </Style>
+  <Style Selector="SelectableTextBlock.mono, TextBlock.mono">
+    <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,monospace" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <Style Selector="TextBlock.gain">
+    <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}" />
+  </Style>
+  <Style Selector="TextBlock.penalty">
+    <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" />
+  </Style>
+  <Style Selector="Border.key">
+    <Setter Property="MinWidth" Value="52" />
+    <Setter Property="Padding" Value="6,4" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PanelAltBrush}" />
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+  <Style Selector="Border.key.on">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Border.key.on TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+  </Style>
+  <Style Selector="Border.bar">
+    <Setter Property="Height" Value="10" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
+  </Style>
+  <Style Selector="Border.bar.chosen">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <Style Selector="Path.icon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Stretch" Value="None" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.icon.accent">
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Path.icon.attention">
+    <Setter Property="Stroke" Value="{DynamicResource StatusAttentionBrush}" />
+  </Style>
+  <Style Selector="Path.icon.error">
+    <Setter Property="Stroke" Value="{DynamicResource StatusErrorBrush}" />
+  </Style>
+  <Style Selector="Path.icon.info">
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.primary Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource OnAccentBrush}" />
+  </Style>
+
+  <Style Selector="Path.status">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Stretch" Value="None" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Data" Value="{StaticResource IdleIcon}" />
+    <Setter Property="Stroke" Value="{DynamicResource StatusNeutralBrush}" />
+  </Style>
+  <Style Selector="Path.status.success">
+    <Setter Property="Data" Value="{StaticResource SuccessIcon}" />
+    <Setter Property="Stroke" Value="{DynamicResource StatusSuccessBrush}" />
+    <Setter Property="AutomationProperties.Name" Value="Funcionando" />
+  </Style>
+  <Style Selector="Path.status.attention">
+    <Setter Property="Data" Value="{StaticResource WarningIcon}" />
+    <Setter Property="Stroke" Value="{DynamicResource StatusAttentionBrush}" />
+    <Setter Property="AutomationProperties.Name" Value="Precisa de atenção" />
+  </Style>
+  <Style Selector="Path.status.error">
+    <Setter Property="Data" Value="{StaticResource ErrorIcon}" />
+    <Setter Property="Stroke" Value="{DynamicResource StatusErrorBrush}" />
+    <Setter Property="AutomationProperties.Name" Value="Bloqueado" />
+  </Style>
+
+  <Style Selector="Arc.spinner">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="StartAngle" Value="0" />
+    <Setter Property="SweepAngle" Value="270" />
+    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.9" IterationCount="Infinite">
+        <KeyFrame Cue="0%">
+          <Setter Property="RotateTransform.Angle" Value="0" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="RotateTransform.Angle" Value="360" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="Border.alert">
+    <Setter Property="Background" Value="{DynamicResource StatusAttentionFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StatusAttentionBrush}" />
+    <Setter Property="BorderThickness" Value="4,0,0,0" />
+    <Setter Property="Padding" Value="16,12" />
+  </Style>
+  <Style Selector="Border.alert.error">
+    <Setter Property="Background" Value="{DynamicResource StatusErrorFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StatusErrorBrush}" />
+  </Style>
+  <Style Selector="Border.alert.info">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="16,14" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.tablehead">
+    <Setter Property="Background" Value="{DynamicResource PanelAltBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+  <Style Selector="Border.row">
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,9" />
+  </Style>
+  <Style Selector="Border.frame">
+    <Setter Property="Background" Value="{DynamicResource FrameBackdropBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SectionDividerBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.pending">
+    <Setter Property="Background" Value="{DynamicResource PendingBrush}" />
+    <Setter Property="MinWidth" Value="18" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pending > TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPendingBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.btn">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PanelAltBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Button.btn:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <Style Selector="Button.btn > StackPanel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="8" />
+  </Style>
+  <Style Selector="Button.btn.primary">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.btn.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+  </Style>
+  <Style Selector="Button.btn.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+  </Style>
+
+  <Style Selector="ListBox.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="0,0,10,0" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+  </Style>
+  <Style Selector="Border.navmark">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected Border.navmark">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="TextBlock.navtitle">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+</Styles>

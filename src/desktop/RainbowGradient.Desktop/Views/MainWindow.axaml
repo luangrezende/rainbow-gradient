@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RainbowGradient.Desktop.ViewModels"
+        xmlns:views="using:RainbowGradient.Desktop.Views"
+        x:Class="RainbowGradient.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Rainbow Gradient — Neural Rival"
+        Width="1240" Height="800" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:OverviewViewModel">
+      <views:OverviewView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:VisionViewModel">
+      <views:VisionView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:TrainingViewModel">
+      <views:TrainingView />
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid ColumnDefinitions="232,*">
+    <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource SectionDividerBrush}" BorderThickness="0,0,1,0">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="22,18,10,14">
+          <Path Classes="icon accent" Data="{StaticResource BrandIcon}" />
+          <StackPanel>
+            <TextBlock Text="Rainbow Gradient" FontSize="15" FontWeight="SemiBold" />
+            <TextBlock Classes="muted caption" Text="Neural Rival" />
+          </StackPanel>
+        </StackPanel>
+
+        <ListBox Grid.Row="1" Classes="nav" Margin="10,0,10,10" ItemsSource="{Binding NavItems}"
+                 SelectedItem="{Binding SelectedNav}" AutomationProperties.Name="Navegação">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <Grid ColumnDefinitions="Auto,Auto,*">
+                <Border Classes="navmark" />
+                <Path Grid.Column="1" Classes="icon" Data="{Binding Icon}" Margin="9,0,10,0" />
+                <TextBlock Grid.Column="2" Classes="navtitle" Text="{Binding Title}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource SectionDividerBrush}" BorderThickness="0,1,0,0">
+          <TextBlock Classes="muted caption" Margin="22,10,10,12" Text="{x:Static vm:MainViewModel.Version}" />
+        </Border>
+      </Grid>
+    </Border>
+    <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+  </Grid>
+</Window>

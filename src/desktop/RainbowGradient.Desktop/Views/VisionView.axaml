@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RainbowGradient.Desktop.ViewModels"
+             xmlns:views="using:RainbowGradient.Desktop.Views"
+             x:Class="RainbowGradient.Desktop.Views.VisionView"
+             x:DataType="vm:VisionViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,32" Spacing="20" MaxWidth="1100" HorizontalAlignment="Left">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="title" Text="Visão e decisões" />
+          <TextBlock Classes="muted"
+                     Text="O frame que o EmuHawk entrega e exatamente o que a rede neural recebe: recorte do próprio jogador, reduzido e empilhado." />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="btn primary" Command="{Binding WatchAiCommand}" IsEnabled="{Binding CanStart}"
+                  AutomationProperties.Name="Assistir a IA dirigindo com o último modelo treinado">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource PlayIcon}" />
+              <TextBlock Text="Assistir a IA" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"
+                  AutomationProperties.Name="Iniciar a prévia ao vivo sem IA">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource EyeIcon}" />
+              <TextBlock Text="Só a câmera" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding StopCommand}" IsEnabled="{Binding CanStop}"
+                  AutomationProperties.Name="Parar a prévia">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource StopIcon}" />
+              <TextBlock Text="Parar" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <Border Classes="alert" IsVisible="{Binding IsNullEmulator}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon attention" Data="{StaticResource WarningIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <TextBlock Grid.Column="1" TextWrapping="Wrap"
+                     Text="Sem ROM: o EmuHawk está rodando o NullEmulator. A ponte, a captura e a entrada da rede são reais; a imagem é a tela vazia do emulador, não o Mario Kart 64." />
+        </Grid>
+      </Border>
+
+      <Border Classes="alert error" IsVisible="{Binding IsFailed}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon error" Data="{StaticResource ErrorIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <SelectableTextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <Panel Width="16" Height="16">
+          <Arc Classes="spinner" IsVisible="{Binding IsStarting}" />
+          <Path Classes="status" Classes.success="{Binding IsRunning}" IsVisible="{Binding !IsStarting}" />
+        </Panel>
+        <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </Grid>
+
+      <Grid ColumnDefinitions="3*,2*" ColumnSpacing="16">
+        <Border Classes="card">
+          <StackPanel>
+            <Border Classes="tablehead">
+              <TextBlock Classes="colhead" Text="FRAME DO EMULADOR" />
+            </Border>
+            <Border Classes="frame" Margin="12" Height="320">
+              <Panel>
+                <Image Source="{Binding RawFrame}" Stretch="Uniform"
+                       RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="Frame do emulador" />
+                <TextBlock Classes="muted" Text="Clique em Iniciar para abrir o EmuHawk." HorizontalAlignment="Center"
+                           VerticalAlignment="Center" IsVisible="{Binding ShowEmpty}" />
+              </Panel>
+            </Border>
+            <TextBlock Classes="muted caption" Margin="12,0,12,12" Text="{Binding RawSizeText}" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel>
+            <Border Classes="tablehead">
+              <TextBlock Classes="colhead" Text="ENTRADA DA REDE" />
+            </Border>
+            <Border Classes="frame" Margin="12" Height="120">
+              <Image Source="{Binding NetFrame}" Stretch="Uniform"
+                     RenderOptions.BitmapInterpolationMode="None"
+                     AutomationProperties.Name="Entrada da rede, quadros empilhados do mais antigo ao mais novo" />
+            </Border>
+            <TextBlock Classes="muted caption" Margin="12,0,12,4" Text="{Binding NetShapeText}" />
+            <TextBlock Classes="muted caption" Margin="12,0,12,12" TextWrapping="Wrap"
+                       Text="Da esquerda (mais antigo) para a direita (atual). Só pixels da visão do piloto da IA: nada de RAM, posição, mapa ou tela de outro jogador." />
+
+            <Grid Margin="12,4,12,14" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+              <TextBlock Classes="colhead" Text="FRAME DO JOGO" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="metric" Text="{Binding EmuFrameText}" />
+              <TextBlock Grid.Row="1" Classes="colhead" Text="LATÊNCIA DA PONTE" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Classes="metric" Text="{Binding LatencyText}" />
+              <TextBlock Grid.Row="2" Classes="colhead" Text="PASSOS" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Classes="metric" Text="{Binding StepsText}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Classes="card" IsVisible="{Binding Decision.HasData}">
+        <StackPanel>
+          <Border Classes="tablehead">
+            <TextBlock Classes="colhead" Text="A IA DIRIGINDO: DECISÃO A CADA INSTANTE" />
+          </Border>
+          <views:DecisionPanel DataContext="{Binding Decision}" Margin="16,14" />
+          <TextBlock Classes="muted" Margin="16,0,16,14" Text="{Binding OutcomeText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="alert info" IsVisible="{Binding !Decision.HasData}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon info" Data="{StaticResource InfoIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <TextBlock Grid.Column="1" TextWrapping="Wrap"
+                     Text="Assistir a IA carrega o último modelo treinado e mostra, a cada instante, o que ela vê, a probabilidade de cada ação, o botão apertado e a recompensa. Só a câmera abre o jogo sem IA (controle neutro)." />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

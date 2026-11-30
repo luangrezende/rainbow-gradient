@@ -1,0 +1,41 @@
+# ai-engine-tools
+.claude/session/
+.claude/settings.local.json
+.claude/.ai-engine/
+CLAUDE.local.md
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Material protegido e dados locais: nunca no Git
+*.z64
+*.n64
+*.v64
+*.rom
+*.bin
+*.State
+*.state
+*.savestate
+SaveRAM/
+artifacts/
+runs/
+datasets/
+checkpoints/
+*.npz
+*.onnx
+*.pt
+*.sqlite
+*.log

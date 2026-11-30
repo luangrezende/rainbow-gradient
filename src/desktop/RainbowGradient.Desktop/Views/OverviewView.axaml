@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RainbowGradient.Desktop.ViewModels"
+             xmlns:engine="using:RainbowGradient.Desktop.Engine"
+             x:Class="RainbowGradient.Desktop.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,32" Spacing="20" MaxWidth="1040" HorizontalAlignment="Left">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="title" Text="Overview" />
+          <TextBlock Classes="muted" Text="Estado real do motor, do emulador e do jogo. Nada aqui é simulado." />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="btn" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsLoading}"
+                AutomationProperties.Name="Atualizar diagnóstico">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource SyncIcon}" />
+            <TextBlock Text="Atualizar" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLoading}">
+        <Arc Classes="spinner" />
+        <TextBlock Classes="muted" Text="Rodando o diagnóstico do motor…" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Border Classes="alert error" IsVisible="{Binding HasError}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon error" Data="{StaticResource ErrorIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <SelectableTextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+
+      <Border Classes="alert" IsVisible="{Binding IntegrationBlocked}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Path Classes="icon attention" Data="{StaticResource WarningIcon}" VerticalAlignment="Top" Margin="0,2,0,0" />
+          <StackPanel Grid.Column="1" Spacing="6">
+            <TextBlock Text="O jogo ainda não está ligado" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="Wrap"
+                       Text="Falta uma ROM com adaptador (Super Mario Kart USA ou Mario Kart 64) tirada do seu cartucho. Até lá, a ponte roda contra o EmuHawk real sem jogo: dá para ver a captura e a entrada da rede, mas não o kart." />
+            <Button Classes="btn" HorizontalAlignment="Left" Command="{Binding ShowVisionCommand}"
+                    Content="Ver o que a rede recebe" AutomationProperties.Name="Abrir Visão e decisões" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding HasChecks}">
+        <StackPanel>
+          <Border Classes="tablehead">
+            <TextBlock Classes="colhead" Text="DIAGNÓSTICO" />
+          </Border>
+          <ItemsControl ItemsSource="{Binding Checks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CheckRow">
+                <Border Classes="row">
+                  <Grid ColumnDefinitions="Auto,200,*" ColumnSpacing="12">
+                    <Path Classes="status" Classes.success="{Binding IsOk}" Classes.attention="{Binding IsAttention}"
+                          Classes.error="{Binding IsBlocked}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <SelectableTextBlock Grid.Column="2" Classes="mono" Text="{Binding Value}" TextWrapping="Wrap"
+                                         VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <Border Classes="card">
+          <StackPanel>
+            <Border Classes="tablehead">
+              <TextBlock Classes="colhead" Text="RIVAL ATUAL" />
+            </Border>
+            <StackPanel Margin="16,14" Spacing="6">
+              <TextBlock Text="Nenhum rival promovido" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasTraining}"
+                         Text="O primeiro rival nasce de treino no jogo real e só é promovido quando completar voltas melhor que as baselines." />
+              <StackPanel Spacing="4" IsVisible="{Binding HasTraining}">
+                <TextBlock Classes="colhead" Text="ÚLTIMO TREINO" Margin="0,6,0,0" />
+                <TextBlock Text="{Binding Training.Headline, FallbackValue=''}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" Text="{Binding Training.Comparison, FallbackValue=''}" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel>
+            <Border Classes="tablehead">
+              <TextBlock Classes="colhead" Text="PENDÊNCIAS" />
+            </Border>
+            <StackPanel Margin="16,12" Spacing="8">
+              <TextBlock Classes="muted" Text="{Binding PendingSummary}" />
+              <ItemsControl ItemsSource="{Binding Pending}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="engine:PendingItem">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,3">
+                      <Border Classes="pending">
+                        <TextBlock Text="{Binding Priority}" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Id}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <TextBlock Classes="muted caption" Text="{Binding RepoText, StringFormat='Motor em {0}'}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

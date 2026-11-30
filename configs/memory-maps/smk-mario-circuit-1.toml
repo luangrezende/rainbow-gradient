@@ -1,0 +1,26 @@
+# Super Mario Kart (USA), SNES, core BSNES do BizHawk 2.11.1. Leitura somente para recompensa e avaliação.
+# Endereços são offsets no domínio WRAM (o "7E" da notação SNES fica de fora).
+verified = true
+rom_sha1 = "47e103d8398cf5b7cbb42b95df3a3c270691163b"
+provenance = """
+lap (0x10C1): Data Crystal, Super_Mario_Kart/RAM_map ("lap you're currently on", 127 = antes da 1ª volta).
+Verificado em 2026-11-30 a partir de smk-mc1-tt-start.State (Time Trial, Mario, Mario Circuit 1): 127 parado na largada,
+128 ao cruzar a linha acelerando.
+lap_progress (0x10C0): sem documentação pública encontrada; achado por varredura da WRAM 0x0000-0x1FFF na mesma
+rodada: 29 parado atrás da linha, 0 no mesmo frame em que a volta vira 128, depois 1 e 2 seguindo a reta. Leitura:
+índice do checkpoint atual; 30 checkpoints na Mario Circuit 1 (último = 29).
+Duas rodadas idênticas byte a byte (determinismo do savestate).
+Falta provar numa volta completa: 29 -> 0 de novo e volta 128 -> 129 (teste test_smk_full_lap quando houver volta).
+"""
+lap_progress_scale = 30.0
+lap_offset = 128
+
+[fields.lap_progress]
+domain = "WRAM"
+address = 0x10C0
+kind = "u8"
+
+[fields.lap]
+domain = "WRAM"
+address = 0x10C1
+kind = "u8"
