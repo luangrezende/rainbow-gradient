@@ -10,7 +10,9 @@ lap_progress (0x10C0): sem documentação pública encontrada; achado por varred
 rodada: 29 parado atrás da linha, 0 no mesmo frame em que a volta vira 128, depois 1 e 2 seguindo a reta. Leitura:
 índice do checkpoint atual; 30 checkpoints na Mario Circuit 1 (último = 29).
 Duas rodadas idênticas byte a byte (determinismo do savestate).
-Falta provar numa volta completa: 29 -> 0 de novo e volta 128 -> 129 (teste test_smk_full_lap quando houver volta).
+Volta completa provada em 2026-11-30 com o modelo PPO de 227.090 passos, determinístico: volta do jogo
+127 -> 128 (largada) -> 129 no passo 288 (cronômetro 00'19"04) -> 130 no passo 568 (00'37"63); checkpoint 0..29 sem
+recuo fora da virada na linha. O valor de fim de corrida (133, documentado) ainda não foi observado no jogo.
 """
 lap_progress_scale = 30.0
 lap_offset = 128

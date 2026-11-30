@@ -35,15 +35,15 @@
 - Solução sugerida: No spike, matar o Python no meio da corrida e medir; se travar, trocar comando por caixa de correio em memória nomeada (não bloqueante)
 - Origem: sessão inicial neural-rival
 
-### PEND-007 — Mapa de RAM do SMK: provar numa volta completa
-- Prioridade: P2
+### PEND-007 — Mapa de RAM do SMK: observar o valor de fim de corrida
+- Prioridade: P3
 - Categoria: geral
 - Data: 2026-11-30
 - Local: configs/memory-maps/smk-mario-circuit-1.toml
-- Problema: Checkpoint 0x10C0 e volta 0x10C1 verificados só no trecho inicial (29->0->1->2, volta 127->128); falta ver 29->0 de novo com volta 129 e o valor de fim de corrida (133 documentado, não observado)
-- Impacto: não avaliado
-- Evidência: tests/test_emulator.py::test_real_smk_checkpoint_and_lap_behave_as_mapped; dumps determinísticos
-- Solução sugerida: Quando um agente ou demonstração completar uma volta, gravar a sequência e acrescentar teste real de volta completa; só então usar finished_lap_value
+- Problema: Voltas completas já provadas no jogo (contador 127->128->129->130 com checkpoint 0..29, modelo de 227.090 passos). Falta ver o valor de fim de corrida (133 documentado) para usar `finished_lap_value`; hoje o fim vem da contagem de 5 voltas do oráculo
+- Impacto: baixo (o oráculo já termina a corrida ao fechar 5 voltas)
+- Evidência: provenance do mapa; episódios "finished" no treino
+- Solução sugerida: rodar um modelo que termine as 5 voltas lendo 0x10C1 até o fim; confirmar 133 e ligar finished_lap_value
 - Origem: SMK primeiro jogo
 
 ### PEND-005 — Alinhamento frame/input do OBSERVE não validado
