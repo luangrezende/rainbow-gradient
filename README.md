@@ -1,111 +1,115 @@
 # Rainbow Gradient
 
+[Português](README.pt-BR.md)
+
 [![CI](https://github.com/luangrezende/rainbow-gradient/actions/workflows/ci.yml/badge.svg)](https://github.com/luangrezende/rainbow-gradient/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Neural Rival**: um rival de corrida que aprende a pilotar sozinho. Ele vê o jogo só pelos pixels, aperta botões de
-verdade num controle emulado, melhora com o próprio erro (aprendizado por reforço) e depois corre contra você no
-modo de 2 jogadores.
+**Neural Rival**: a racing rival that teaches itself to drive. It sees the game only through its pixels, presses real
+buttons on an emulated controller, improves from its own mistakes (reinforcement learning) and then races you in
+2-player mode.
 
-Hoje o jogo é **Super Mario Kart** (SNES), Mario Circuit 1, no [BizHawk](https://tasvideos.org/BizHawk). Nada de
-trajetória pré-programada, regra de direção escondida nem LLM escolhendo comando. Tudo roda local, numa GPU comum.
+The game today is **Super Mario Kart** (SNES), Mario Circuit 1, on [BizHawk](https://tasvideos.org/BizHawk). No
+pre-programmed racing line, no hidden steering rules and no LLM picking commands. Everything runs locally on an
+ordinary GPU.
 
-![IA dirigindo: o que a rede vê, a probabilidade de cada ação, o botão apertado e a recompensa](docs/images/watch-ai.png)
+![The AI driving: what the network sees, the probability of each action, the button pressed and the reward](docs/images/watch-ai.png)
 
-## O que ele já faz
+## What it does today
 
-- **Aprende do zero no jogo real** com PPO: a baseline que só acelera bate na primeira curva; o Rival fecha as 5 voltas da Mario
-  Circuit 1 em ~80 s.
-- **Aprende a não cortar pela areia**: o atalho pela areia era mais curto, então a recompensa deixou de pagar o
-  progresso feito fora da pista. O tempo na areia caiu de ~19% para ~9%.
-- **Mantém um Rival**: cada treino termina com 3 corridas de avaliação contra o campeão atual; só vira o novo Rival
-  quem é mais rápido sem viver na areia. As versões antigas ficam guardadas.
-- **Corre contra você**: Match Race de 2 jogadores, você no P1 com teclado ou controle, o Rival no P2 vendo só a
-  metade dele da tela, a 100% de velocidade, sem savestate e sem ler a memória do jogo para decidir.
-- **Mostra tudo o que acontece**: um app desktop exibe o que a rede vê, a decisão a cada instante, cada termo de
-  recompensa e penalidade e a evolução episódio a episódio.
+- **Learns from scratch on the real game** with PPO: the accelerate-only baseline crashes at the first corner; the
+  Rival finishes the 5 laps of Mario Circuit 1 in ~80 s.
+- **Learns not to cut through the sand**: the sand shortcut was shorter, so the reward stopped paying for progress
+  made off the track. Time on sand dropped from ~19% to ~9%.
+- **Keeps a Rival**: every training run ends with 3 evaluation races against the current champion; only a driver that
+  is faster without living on the sand becomes the new Rival. Older versions are kept.
+- **Races against you**: 2-player Match Race, you on P1 with keyboard or gamepad, the Rival on P2 seeing only its own
+  half of the screen, at 100% speed, with no savestates and without reading game memory to decide.
+- **Shows everything that happens**: a desktop app displays what the network sees, its decision at every moment,
+  each reward and penalty term and the progress episode by episode.
 
-## O app
+## The app
 
-| Treino ao vivo | Evolução |
+| Live training | Progress |
 |---|---|
-| ![Tela Treino: decisão da rede ao vivo](docs/images/training-live.png) | ![Gráficos de checkpoints, recompensa, areia e entropia por episódio](docs/images/training-charts.png) |
+| ![Training screen: the network's live decision](docs/images/training-live.png) | ![Charts of checkpoints, reward, sand and entropy per episode](docs/images/training-charts.png) |
 
-| Corrida contra o Rival | Overview |
+| Race against the Rival | Overview |
 |---|---|
-| ![Match Race: você no P1, o Rival no P2](docs/images/versus.png) | ![Diagnóstico real do ambiente e o Rival atual](docs/images/overview.png) |
+| ![Match Race: you on P1, the Rival on P2](docs/images/versus.png) | ![Real environment diagnostics and the current Rival](docs/images/overview.png) |
 
-- **Overview:** diagnóstico real (motor, GPU, PyTorch, EmuHawk, ROM), o Rival atual e as pendências abertas.
-- **Treino:** inicia, continua do Rival e para o treino; mostra a decisão da rede ao vivo e as curvas de todos os
-  treinos encadeados, com as baselines medidas como referência.
-- **Visão e decisões:** "Correr contra o Rival", "Assistir a IA" (o Rival dirigindo o Time Trial) e "Só a câmera".
+- **Overview:** real diagnostics (engine, GPU, PyTorch, EmuHawk, ROM), the current Rival and open issues.
+- **Training:** starts, resumes from the Rival and stops training; shows the network's live decision and the curves of
+  all chained runs, with the measured baselines as reference.
+- **Vision and decisions:** "Race the Rival", "Watch the AI" (the Rival driving Time Trial) and "Camera only".
 
-## Começar
+## Getting started
 
-Requisitos: Windows 10/11, GPU NVIDIA (recomendado), Python 3.12, [uv](https://docs.astral.sh/uv/), .NET 11 SDK,
-BizHawk 2.11.x e a ROM do **seu** cartucho de Super Mario Kart (USA). O projeto nunca baixa, copia nem distribui ROM,
-BIOS ou savestate.
+Requirements: Windows 10/11, NVIDIA GPU (recommended), Python 3.12, [uv](https://docs.astral.sh/uv/), .NET 11 SDK,
+BizHawk 2.11.x and the ROM of **your own** Super Mario Kart (USA) cartridge. The project never downloads, copies or
+distributes ROMs, BIOS files or savestates.
 
 ```powershell
-run.cmd                                         # instala o motor, compila e abre o app
+run.cmd                                         # installs the engine, builds and opens the app
 uv run rainbow-gradient config set --emuhawk C:\BizHawk\EmuHawk.exe --rom "D:\roms\Super Mario Kart (USA).sfc"
-uv run rainbow-gradient doctor                  # GPU, PyTorch, BizHawk, ROM reconhecida
+uv run rainbow-gradient doctor                  # GPU, PyTorch, BizHawk, ROM recognized
 ```
 
-O treino começa de um savestate seu na largada do Time Trial (`smk-mc1-tt-start.State` na pasta de dados):
+Training starts from your own savestate at the Time Trial start line (`smk-mc1-tt-start.State` in the data folder):
 
 ```powershell
-uv run rainbow-gradient smk prepare             # savestate do GO a partir do da largada
+uv run rainbow-gradient smk prepare             # GO savestate from the start-line one
 uv run rainbow-gradient smk baseline --policy accelerate
-uv run rainbow-gradient smk train --minutes 30  # PPO com telemetria; --resume champion continua do Rival
-uv run rainbow-gradient smk champion            # o Rival atual e o histórico de promoções
-uv run rainbow-gradient smk play                # você no P1 contra o Rival no P2
+uv run rainbow-gradient smk train --minutes 30  # PPO with telemetry; --resume champion continues from the Rival
+uv run rainbow-gradient smk champion            # the current Rival and the promotion history
+uv run rainbow-gradient smk play                # you on P1 against the Rival on P2
 ```
 
-Os dados (configuração, savestates, treinos, Rival) ficam em `%LOCALAPPDATA%\RainbowGradient` ou em
+Data (configuration, savestates, runs, Rival) lives in `%LOCALAPPDATA%\RainbowGradient` or in
 `RAINBOW_GRADIENT_HOME`.
 
-## Como funciona
+## How it works
 
 ```text
 EmuHawk (BSNES)                              Python (rainbow_gradient)
- └─ src/lua/bridge.lua  ── TCP loopback ──▶  bridge              comandos curtos, ids correlacionados, timeout
-        │ comm.mmfScreenshot()               perception          visão do piloto, 96x48 em cinza, 4 quadros
-        └──── memória nomeada (PNG) ───────▶ games.smk           9 ações: ◀/reto/▶ × acelera/solta/freia
-                                             games.ram_progress  checkpoint, volta e chão lidos da RAM, só para pontuar
-                                             learning            RewardOracle, PPO (SB3), imitação, neuroevolução
-                                             training            treino, telemetria e o Rival
-Desktop (.NET 11 + Avalonia) ◀── JSON por linha / arquivos do treino ──┘
+ └─ src/lua/bridge.lua  ── TCP loopback ──▶  bridge              short commands, correlated ids, timeout
+        │ comm.mmfScreenshot()               perception          driver's view, 96x48 grayscale, 4 frames
+        └──── named memory (PNG) ──────────▶ games.smk           9 actions: ◀/straight/▶ × accelerate/coast/brake
+                                             games.ram_progress  checkpoint, lap and surface read from RAM, scoring only
+                                             learning            RewardOracle, PPO (SB3), imitation, neuroevolution
+                                             training            training, telemetry and the Rival
+Desktop (.NET 11 + Avalonia) ◀── JSON lines / run files ───────────────┘
 ```
 
-- **A rede só recebe pixels** da visão do próprio piloto. Checkpoint, volta e tipo de chão vêm de um mapa de RAM
-  verificado no jogo (com SHA-1 da ROM e procedência) e servem só para calcular a recompensa e as métricas.
-- **Recompensa auditável por termo:** progresso na pista, checkpoint, volta, tempo, contramão, parado e areia. O app
-  mostra cada termo a cada passo.
-- **Currículo de largadas:** além da largada, o treino sorteia pontos no meio da pista antes da curva em que a IA
-  mais errava. Avaliação e corrida contra você largam sempre do início.
-- **O EmuHawk aberto pelo motor** fica sem som e num Job Object do Windows: morre junto com o processo que o abriu.
+- **The network only gets pixels** from its own driver's view. Checkpoint, lap and surface type come from a RAM map
+  verified in the game (with the ROM's SHA-1 and provenance) and are used only to compute the reward and the metrics.
+- **Reward auditable term by term:** track progress, checkpoint, lap, time, wrong way, stopped and sand. The app shows
+  each term at every step.
+- **Start-point curriculum:** besides the start line, training samples points mid-track before the corner where the AI
+  failed most. Evaluation and races against you always start from the beginning.
+- **The EmuHawk launched by the engine** is muted and runs inside a Windows Job Object: it dies together with the
+  process that opened it.
 
-Mais detalhes: [arquitetura](docs/ARCHITECTURE.md), [estado por requisito](docs/IMPLEMENTATION-STATUS.md) e
-[notas do BizHawk](docs/BIZHAWK.md).
+More details: [architecture](docs/ARCHITECTURE.md), [status per requirement](docs/IMPLEMENTATION-STATUS.md) and
+[BizHawk notes](docs/BIZHAWK.md).
 
-## Desenvolvimento
+## Development
 
 ```powershell
 uv sync --extra ml
 uv run ruff check . ; uv run ruff format --check .
-uv run pytest                     # sem emulador/ROM, os testes reais ficam SKIP, nunca PASS
-dotnet test RainbowGradient.slnx  # inclui o render headless das telas
+uv run pytest                     # without emulator/ROM the real tests are SKIP, never PASS
+dotnet test RainbowGradient.slnx  # includes the headless render of the screens
 ```
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Uso responsável
+## Responsible use
 
-Somente emulação e multiplayer local privado. Sem bots em partida pública, sem evasão de anti-cheat, sem escrever na
-memória do jogo para dirigir, sem rewind, turbo ou savestate a favor da IA numa corrida contra humano.
+Emulation and private local multiplayer only. No bots in public matches, no anti-cheat evasion, no writing to game
+memory to drive, no rewind, turbo or savestates in the AI's favor in a race against a human.
 
-## Licença
+## License
 
-[MIT](LICENSE). Super Mario Kart e seus personagens pertencem à Nintendo. Este repositório não contém ROM nem assets
-dos jogos; as capturas em `docs/images` mostram o jogo rodando no emulador só para ilustrar o projeto.
+[MIT](LICENSE). Super Mario Kart and its characters belong to Nintendo. This repository contains no ROMs or game
+assets; the screenshots in `docs/images` show the game running in the emulator only to illustrate the project.
