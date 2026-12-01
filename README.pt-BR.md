@@ -42,7 +42,7 @@ trajetória pré-programada, regra de direção escondida nem LLM escolhendo com
   treinos encadeados, com as baselines medidas como referência.
 - **Visão e decisões:** "Correr contra o Rival", "Assistir a IA" (o Rival dirigindo o Time Trial) e "Só a câmera".
 
-## Começar
+## Início rápido
 
 Requisitos: Windows 10/11, GPU NVIDIA (recomendado), Python 3.12, [uv](https://docs.astral.sh/uv/), .NET 11 SDK,
 BizHawk 2.11.x e a ROM do **seu** cartucho de Super Mario Kart (USA). O projeto nunca baixa, copia nem distribui ROM,

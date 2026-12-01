@@ -43,7 +43,7 @@ ordinary GPU.
   all chained runs, with the measured baselines as reference.
 - **Vision and decisions:** "Race the Rival", "Watch the AI" (the Rival driving Time Trial) and "Camera only".
 
-## Getting started
+## Quick start
 
 Requirements: Windows 10/11, NVIDIA GPU (recommended), Python 3.12, [uv](https://docs.astral.sh/uv/), .NET 11 SDK,
 BizHawk 2.11.x and the ROM of **your own** Super Mario Kart (USA) cartridge. The project never downloads, copies or
