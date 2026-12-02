@@ -35,16 +35,16 @@
 - Solução sugerida: No spike, matar o Python no meio da corrida e medir; se travar, trocar comando por caixa de correio em memória nomeada (não bloqueante)
 - Origem: sessão inicial neural-rival
 
-### PEND-007 — Mapa de RAM do SMK: observar o valor de fim de corrida
-- Prioridade: P3
+### PEND-009 — Treino cai quando um controle USB desconecta
+- Prioridade: P2
 - Categoria: geral
 - Data: 2026-11-30
-- Local: configs/memory-maps/smk-mario-circuit-1.toml
-- Problema: Voltas completas já provadas no jogo (contador 127->128->129->130 com checkpoint 0..29, modelo de 227.090 passos). Falta ver o valor de fim de corrida (133 documentado) para usar `finished_lap_value`; hoje o fim vem da contagem de 5 voltas do oráculo
-- Impacto: baixo (o oráculo já termina a corrida ao fechar 5 voltas)
-- Evidência: provenance do mapa; episódios "finished" no treino
-- Solução sugerida: rodar um modelo que termine as 5 voltas lendo 0x10C1 até o fim; confirmar 133 e ligar finished_lap_value
-- Origem: SMK primeiro jogo
+- Local: src/rainbow_gradient/bridge/launcher.py (config do EmuHawk), cli/smk.py (cmd_train)
+- Problema: o treino 20261130-192432 morreu aos 7,7 min com `ConnectionResetError`; a última linha do log do EmuHawk é "Disconnecting SDL gamepad ... SimRuito Pedals" e o processo sumiu. O treino não se recupera: salva o modelo, mas não reabre o EmuHawk nem promove
+- Impacto: treino longo perdido sem aviso quando um dispositivo USB cai
+- Evidência: `%LOCALAPPDATA%\RainbowGradient\runs\smk-ppo-20261130-192432\report.json` (campo error) e `emuhawk\emuhawk.log`
+- Solução sugerida: confirmar no código do BizHawk 2.11 se dá para desligar a entrada SDL no config da instância de treino (ela não precisa de controle físico); senão, reabrir o EmuHawk e continuar o `learn` do ponto salvo. Aceite: desconectar a pedaleira no meio do treino e o treino seguir
+- Origem: limpeza para o GitHub
 
 ### PEND-005 — Alinhamento frame/input do OBSERVE não validado
 - Prioridade: P3
@@ -68,18 +68,38 @@
 - Solução sugerida: Seguir a ordem da seção 18 depois de fechar a integração real
 - Origem: sessão inicial neural-rival
 
-### PEND-009 — Treino cai quando um controle USB desconecta
-- Prioridade: P2
+### PEND-007 — Mapa de RAM do SMK: observar o valor de fim de corrida
+- Prioridade: P3
 - Categoria: geral
 - Data: 2026-11-30
-- Local: src/rainbow_gradient/bridge/launcher.py (config do EmuHawk), cli/smk.py (cmd_train)
-- Problema: o treino 20261130-192432 morreu aos 7,7 min com `ConnectionResetError`; a última linha do log do EmuHawk é "Disconnecting SDL gamepad ... SimRuito Pedals" e o processo sumiu. O treino não se recupera: salva o modelo, mas não reabre o EmuHawk nem promove
-- Impacto: treino longo perdido sem aviso quando um dispositivo USB cai
-- Evidência: `%LOCALAPPDATA%\RainbowGradient\runs\smk-ppo-20261130-192432\report.json` (campo error) e `emuhawk\emuhawk.log`
-uns\smk-ppo-20261130-192432
-eport.json` (error) e `emuhawk\emuhawk.log`
-- Solução sugerida: confirmar no código do BizHawk 2.11 se dá para desligar a entrada SDL no config da instância de treino (ela não precisa de controle físico); senão, reabrir o EmuHawk e continuar o `learn` do ponto salvo. Aceite: desconectar a pedaleira no meio do treino e o treino seguir
-- Origem: limpeza para o GitHub
+- Local: configs/memory-maps/smk-mario-circuit-1.toml
+- Problema: Voltas completas já provadas no jogo (contador 127->128->129->130 com checkpoint 0..29, modelo de 227.090 passos). Falta ver o valor de fim de corrida (133 documentado) para usar `finished_lap_value`; hoje o fim vem da contagem de 5 voltas do oráculo
+- Impacto: baixo (o oráculo já termina a corrida ao fechar 5 voltas)
+- Evidência: provenance do mapa; episódios "finished" no treino
+- Solução sugerida: rodar um modelo que termine as 5 voltas lendo 0x10C1 até o fim; confirmar 133 e ligar finished_lap_value
+- Origem: SMK primeiro jogo
+
+### PEND-010 — Microsoft.NET.Test.Sdk: major disponível (17.14.1 → 18.12.0)
+- Prioridade: P3
+- Categoria: Dependencies
+- Data: 2026-12-01
+- Local: tests/desktop/RainbowGradient.Desktop.Tests/RainbowGradient.Desktop.Tests.csproj
+- Problema: dotnet list package --outdated: Microsoft.NET.Test.Sdk 17.14.1 → 18.12.0
+- Impacto: não avaliado
+- Evidência: dotnet list package --outdated: Microsoft.NET.Test.Sdk 17.14.1 → 18.12.0
+- Solução sugerida: analisar breaking changes antes de atualizar
+- Origem: auditoria deep 45
+
+### PEND-011 — xunit.runner.visualstudio: major disponível (3.1.4 → 4.0.1)
+- Prioridade: P3
+- Categoria: Dependencies
+- Data: 2026-12-01
+- Local: tests/desktop/RainbowGradient.Desktop.Tests/RainbowGradient.Desktop.Tests.csproj
+- Problema: dotnet list package --outdated: xunit.runner.visualstudio 3.1.4 → 4.0.1
+- Impacto: não avaliado
+- Evidência: dotnet list package --outdated: xunit.runner.visualstudio 3.1.4 → 4.0.1
+- Solução sugerida: analisar breaking changes antes de atualizar
+- Origem: auditoria deep 45
 
 ## Resolvidas
 
