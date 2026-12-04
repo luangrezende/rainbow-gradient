@@ -17,6 +17,7 @@ Games set up today:
 |---|---|
 | Super Mario Kart (USA), Mario Circuit 1 Time Trial | Rival finishes the 5 laps in ~80 s; 2-player race against you |
 | Donkey Kong Country (USA, Rev 2), campaign from Jungle Hijinx to Barrel Cannon Canyon | Learning from scratch; clears the first three levels, stuck at Coral Capers (level 4) |
+| Super Mario World (USA), Yoshi's Island 1 | First run (860k steps) reached 3,513 of ~4,830 px, then learned to wait for the timer instead of trying; reward balance under review |
 
 ## Quick start
 
@@ -91,7 +92,8 @@ Data (settings, games, savestates, runs, Rivals) lives in `%LOCALAPPDATA%\SnesGy
   term takes the same `repeat`: losing the partner again where it was lost before costs more.
 - **Progress** is an odometer: jumps larger than `max_jump` (death, warp) are ignored; `hold_when` pauses it (e.g.
   off-track in a race).
-- Full presets with the RAM provenance: [`configs/games`](configs/games).
+- Full presets with the RAM provenance: [`configs/games`](configs/games). A new game step by step (start state,
+  RAM checks, reaching the goal by savestate search): [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md).
 
 ## Training a campaign
 
@@ -129,7 +131,7 @@ Desktop (.NET 11 + Avalonia) ◀── JSON lines / run files ──┘
   process that opened it.
 - **Rival**: each run ends with an evaluation against the current champion; only a better one is promoted.
 
-More: [architecture](docs/ARCHITECTURE.md), [live](docs/LIVE.md), [status](docs/IMPLEMENTATION-STATUS.md), [BizHawk notes](docs/BIZHAWK.md).
+More: [adding a game](docs/ADDING-A-GAME.md), [architecture](docs/ARCHITECTURE.md), [live](docs/LIVE.md), [status](docs/IMPLEMENTATION-STATUS.md), [BizHawk notes](docs/BIZHAWK.md).
 
 ## Development
 

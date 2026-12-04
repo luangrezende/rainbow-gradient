@@ -2,15 +2,28 @@
 
 ## Abertas
 
-### PEND-037 — DKC: treino parado pelo dono com o Coral ainda travado e a Jungle do fim caindo
+### PEND-040 — SMW: o primeiro treino aprendeu a esperar o tempo acabar
 - Prioridade: P2
 - Categoria: treino
-- Data: 2026-12-03
-- Local: %LOCALAPPDATA%/SnesGym/runs/dkc-aovivo-20261203-1541-arquivo3 (model.zip 16:17), configs/games/donkey-kong-country.json
-- Problema: o dono parou tudo às 16:18 ("depois vemos isso"). O Coral segue preso em x 1792 depois de ~70 mil tentativas: o arquivo de células saturou em 44 células sem nenhuma novidade, e as mortes do canto de cima são a lula roxa (Squidge) num beco encostado na parede (scratchpad canto/*.png). A Jungle perto do fim caiu de 24/24 (15:53) para 0/31 (16:15) e "perdeu Kong" subiu de 5% para 19%, sem causa achada (o corte de subida da R95 foi revertido na R97).
-- Impacto: a IA não passa da fase 4 e pode estar esquecendo o fim da Jungle
-- Evidência: ajustes.log R89–R98 no scratchpad da sessão; episodes.jsonl do arquivo3
-- Como fechar: retomar do model.zip do arquivo3 com o dono escolhendo o próximo passo para o Coral; antes, medir a Jungle do fim (largada jungle-hijinx-fim) com o modelo de 15:53 e o de 16:17 e ver se a queda é da rede ou da amostra; aceite: Jungle do fim de volta a ~60%+
+- Data: 2026-12-04
+- Local: configs/games/super-mario-world.json (rewards); %LOCALAPPDATA%/SnesGym/runs/smw-yi1-zero
+- Problema: 860 mil passos, 3.494 tentativas, nenhuma chegada. Até a tentativa ~1.744 a mediana era ~390 px e o máximo 3.513 px; depois o desfecho "tempo esgotado" passou a dominar (316 de 436 num bloco) e a mediana caiu para ~290 px, antes do primeiro Koopa. Esperar custa "Parado" −0,1 por passo depois de 50 mais o fim por tempo −30 (≈ −50), perto da morte (−60), e o avanço até o Koopa paga pouco (~0,1 × 90 px).
+- Impacto: a IA não passa da YI1 e a live mostra o Mario parado
+- Evidência: episodes.jsonl do smw-yi1-zero (blocos de 436 tentativas: timeout 0 → 3 → 0 → 5 → 50 → 316 → 291 → 282); promotion.jsonl: candidatos de 700–850 mil passos com 291–308 px; Rival v3 (150 mil passos) 403 px
+- Solução sugerida: aplicar a regra "esconder ≈ morrer < avançar" do DKC: pagar a chegada até o Koopa e o pulo sobre ele (avanço mais alto no começo ou marco a cada 100 px), sem castigar mais o tempo esgotado; largadas no meio da fase (`checkpoint_every`) para o começo não ser a única prática. Treinar do zero com a config nova
+- Como fechar: treino novo em que "tempo esgotado" fica abaixo de 10% das tentativas e a mediana passa de 1.000 px; aceite final: Rival termina a YI1
+- Origem: sessão snes-gym 03/12
+
+### PEND-041 — SMW: campanha YI2 → YI3 → YI4
+- Prioridade: P3
+- Categoria: funcionalidade
+- Data: 2026-12-04
+- Local: configs/games/super-mario-world.json (campaign); %LOCALAPPDATA%/SnesGym/games/smw/states
+- Problema: para a live passar fase a fase falta a campanha. Feito: largadas `smw-yi2.State` (level 42) e `smw-yi3.State` (level 39, gravada pelo caminho do mapa a partir da chegada da YI2), as duas carregam e andam; a chegada da YI2 dá `goal` 251 em x ~4827. Da YI1 o mapa leva à Yellow Switch Palace (fora da rota), por isso a campanha começa na YI2.
+- Impacto: live e treino ficam presos à fase única
+- Evidência: notes do preset; tools/route.py carregando smw-yi3.State (level 39, x 16 → 307 correndo)
+- Solução sugerida: `campaign.levels` YI2, YI3, YI4 com `between` [nada 300 passos, B 1 passo, nada 50 passos] (1.200 quadros até o mapa parar na fase seguinte, conferido de YI2 para YI3); `tools/goal_search.py` na YI3 para conferir a chegada e gravar a largada da YI4 pelo mesmo caminho; `enter_check` Right para descartar entrada parada
+- Como fechar: live entra sozinha da YI2 na YI3 depois de uma chegada; aceite: `campaign.jsonl` com `next_level` e a largada da YI4 gravada
 - Origem: sessão snes-gym 03/12
 
 ### PEND-036 — Treino às vezes nasce na velocidade normal (174 passos/s em vez de ~440)
@@ -21,8 +34,19 @@
 - Problema: o run aovivo-20261203-1504-arquivo2 ficou do começo ao fim em 173-176 passos/s (≈ 12 emuladores × 60 quadros/s ÷ 4, tempo real), com EmuHawk e treinador quase sem CPU e GPU em 3%; game.json pede 3200%. Reiniciar resolveu (arquivo3: 449). Causa não achada.
 - Impacto: treino 2,5x mais lento sem aviso
 - Evidência: updates.jsonl do arquivo2 (174 constante) x atras (440) e arquivo3 (449); descartados: arquivo de células (desligado 2 min, seguiu 174), página de treino (parada 1 min, seguiu 174), emulador sozinho com a mesma largada (bench_vec 147 passos/s); emulators.jsonl sem reinício de emulador
-- Como fechar: telemetria compara passos/s com o esperado e o treino reaplica `set_speed` (ou avisa) quando cai perto do tempo real; aceite: reproduzir (ou provar que a velocidade reaplicada volta) com o treino real
 - Origem: sessão snes-gym 03/12 (dono perguntou se estava em 800%)
+- Como fechar: telemetria compara passos/s com o esperado e o treino reaplica `set_speed` (ou avisa) quando cai perto do tempo real; aceite: reproduzir (ou provar que a velocidade reaplicada volta) com o treino real
+
+### PEND-037 — DKC: treino parado pelo dono com o Coral ainda travado e a Jungle do fim caindo
+- Prioridade: P2
+- Categoria: treino
+- Data: 2026-12-03
+- Local: %LOCALAPPDATA%/SnesGym/runs/dkc-aovivo-20261203-1541-arquivo3 (model.zip 16:17), configs/games/donkey-kong-country.json
+- Problema: o dono parou tudo às 16:18 ("depois vemos isso"). O Coral segue preso em x 1792 depois de ~70 mil tentativas: o arquivo de células saturou em 44 células sem nenhuma novidade, e as mortes do canto de cima são a lula roxa (Squidge) num beco encostado na parede (scratchpad canto/*.png). A Jungle perto do fim caiu de 24/24 (15:53) para 0/31 (16:15) e "perdeu Kong" subiu de 5% para 19%, sem causa achada (o corte de subida da R95 foi revertido na R97).
+- Impacto: a IA não passa da fase 4 e pode estar esquecendo o fim da Jungle
+- Evidência: ajustes.log R89–R98 no scratchpad da sessão; episodes.jsonl do arquivo3
+- Origem: sessão snes-gym 03/12
+- Como fechar: retomar do model.zip do arquivo3 com o dono escolhendo o próximo passo para o Coral; antes, medir a Jungle do fim (largada jungle-hijinx-fim) com o modelo de 15:53 e o de 16:17 e ver se a queda é da rede ou da amostra; aceite: Jungle do fim de volta a ~60%+
 
 ### PEND-020 — DKC: outras salas bônus e outros animais
 - Prioridade: P3
@@ -32,9 +56,9 @@
 - Problema: O dono quer bônus por explorar a fase e pegar tudo. Feito: letras K/O/N/G e palavra KONG completa (0x057F, verificadas), Rambi com o DK (`animal` 0x0E67; o 0x12B7 era falso positivo na Ropey) e a sala bônus que o Rambi abre (`bonus` 0x0032). Falta: conferir `bonus` nas outras salas bônus e `animal` com o Diddy montado e com Enguarde/Winky/Expresso. Altura do Kong feita em 02/12 (`y` 0x1AF3, prêmio record "Subida").
 - Impacto: outra sala bônus ou outro animal pode usar outro byte e não pagar (falso negativo; não paga errado)
 - Evidência: scratchpad dk_jump.py/dkjump (K no passo 107), dk_reward_check2.py; dk_tour.py: letra O no ar no passo 282, não coletada. 03/12: o dono viu a live pegar o Enguarde na Coral (caixote no fundo do poço) e `animal` não pagou em 504 tentativas do treino nem em 300 da live; candidatos 0x0E65/0x0E69/0x0E6B (slot 0/2/3 da mesma tabela) ficaram 0 em 58 tentativas da política em emulador à parte e em 2731 amostras do emulador 1 do treino, porque nenhuma montou o Enguarde
-- Como fechar: savestate com o Diddy ou o DK montado no Enguarde (gravar na live quando acontecer, ou roteiro de botões a partir de uma largada do poço só para conferir) e ler 0x0E65..0x0E6B; aceite: um byte muda ao montar e volta ao desmontar, conferido no quadro
 - Solução sugerida: Largadas antes de cada sala bônus e de cada animal das fases da campanha, diff da WRAM nesses passos; aceite: GameEnv paga nos passos certos e 0 nas fases sem o evento
 - Origem: sessão snes-gym 02/12
+- Como fechar: savestate com o Diddy ou o DK montado no Enguarde (gravar na live quando acontecer, ou roteiro de botões a partir de uma largada do poço só para conferir) e ler 0x0E65..0x0E6B; aceite: um byte muda ao montar e volta ao desmontar, conferido no quadro
 - Andamento (02/12 20h10): nos 3 últimos treinos `bonus` pagou só na Jungle Hijinx (33×) e `animal` nenhuma vez fora dela; Pega Kong pagou 4× na Coral (barril do DK, sinal 0x0579). As outras salas e animais ficam em fases que a IA ainda não alcança ou não explora; conferir quando aparecerem no episodes.jsonl (termo zerado onde o quadro mostra o evento)
 
 ### PEND-023 — DKC: conferir largadas e fim das fases 3 e 4 da campanha

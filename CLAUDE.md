@@ -11,11 +11,13 @@
   `live-session` (live que reabre sozinha; arquivos `restart`/`stop` na pasta da
   live), `live-say <jogo> "texto"` (recado do dono na tela da live; sem texto tira), `live-goal <jogo> 12 20` (meta de
   inscritos; sem números tira), `play` (`stop` na pasta do run para o treino; `--resume champion` continua do Rival)
+- Jogo novo: `tools/route.py <jogo> <passos>` (roteiro de botões, sinais, savestate) e `tools/goal_search.py` (chegada por
+  busca com savestates); passo a passo em `docs/ADDING-A-GAME.md`
 - Não usar `uv add/remove` sem `--extra ml` em seguida: o sync deles tira torch/SB3 do `.venv`
 - CI: `.github/workflows/ci.yml` (ruff + pytest sem o extra ml; build e testes .NET)
 
 ## Arquitetura e convenções
-**Foco do dono: só jogos de SNES.** Jogo em treino agora: Donkey Kong Country (USA, Rev 2), campanha `dkc` (travada na Coral Capers, fase 4).
+**Foco do dono: só jogos de SNES.** Jogos em treino: Donkey Kong Country (USA, Rev 2), campanha `dkc` (travada na Coral Capers, fase 4), e Super Mario World (USA), `smw` na Yoshi's Island 1.
 Super Mario Kart (`smk`) tem Rival e partida 2P. Detalhe em `docs/ARCHITECTURE.md`.
 - Cada jogo é um `game.json` em `<dados>/games/<id>/` (presets em `configs/games/`): ações, viewport, percepção,
   sinais da RAM, progresso, recompensas, fim, largadas, avaliação, versus. Nenhum código por jogo no motor.

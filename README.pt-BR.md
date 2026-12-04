@@ -16,6 +16,7 @@ Jogos configurados hoje:
 |---|---|
 | Super Mario Kart (USA), Mario Circuit 1 Time Trial | o Rival fecha as 5 voltas em ~80 s; corrida de 2 jogadores contra você |
 | Donkey Kong Country (USA, Rev 2), campanha da Jungle Hijinx à Barrel Cannon Canyon | aprendendo do zero; passa as três primeiras fases, travada na Coral Capers (fase 4) |
+| Super Mario World (USA), Yoshi's Island 1 | primeiro treino (860 mil passos) chegou a 3.513 de ~4.830 px e depois aprendeu a esperar o tempo acabar em vez de tentar; equilíbrio das recompensas em revisão |
 
 ## Começo rápido
 
@@ -90,7 +91,7 @@ vencidas ficam com uma parte das tentativas, para a rede (uma só) não esquecer
 
 ## Como funciona
 
-Arquitetura e fluxo de um passo em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); live e OBS em [docs/LIVE.md](docs/LIVE.md). A rede recebe só pixels da
+Arquitetura e fluxo de um passo em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); live e OBS em [docs/LIVE.md](docs/LIVE.md); jogo novo passo a passo em [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md). A rede recebe só pixels da
 viewport; a RAM serve só à recompensa e às métricas. O EmuHawk aberto pelo motor fica mudo (menos na live) e num Job Object do Windows
 (morre junto com quem o abriu). Cada treino termina com avaliação contra o Rival atual; só o melhor é promovido.
 

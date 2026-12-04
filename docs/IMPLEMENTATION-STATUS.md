@@ -14,6 +14,11 @@ Níveis: PASS (rodou e passou), PASS mock (infra com emulador falso), Validado n
 | DKC: treino curto real | 11.845 passos em 2 min (98,7 passos/s, CUDA), 41 episódios; mudança de peso aplicada ao vivo (revisão 1 no passo 2.049) |
 | DKC: treino de 60 min (1 env) | 349.700 passos a 97 passos/s, 1.784 episódios; mediana por episódio 1.150 → 2.400 px nos últimos 15 min; Rival v4 chega a 3.584 px |
 | Treino com 4 envs | `--envs 4` (padrão): 287–307 passos/s no DKC, cerca de 3× o de 1 env; continuando do Rival v4, mediana 2.400–2.500 px |
+| SMW: RAM | `x` 0x0094, `y` 0x0096, `anim` 0x0071 (9 = morte), `goal` 0x1493 (254 na fita, x 4824), `exit` 0x0DD5 (1 normal, 128 morte), `lives`, `coins`, `dragon`, `power` conferidos no EmuHawk real (procedência no preset) |
+| SMW: baselines | aleatória: progresso mediano 383 px, 3 de 3 morrem; só correr: 76 px e morre no 1º Koopa |
+| SMW: chegada da YI1 | PASS real: `tools/goal_search.py` termina a YI1 em 77 rodadas (x 4825, `goal` 255, `exit` 1 no fade) |
+| SMW: largadas | `smw-yi1`, `smw-yi2` (level 42) e `smw-yi3` (level 39, gravada pelo caminho do mapa a partir da chegada da YI2) carregam e andam |
+| SMW: primeiro treino | aberto (PEND-040): `smw-yi1-zero`, 8 envs, ~480 passos/s, 860 mil passos, 3.494 tentativas, nenhuma chegada; máximo 3.513 px nas primeiras 1.744, depois esperar o tempo acabar virou o desfecho mais comum e a mediana caiu de ~390 para ~290 px; Rival v3 403 px |
 | Desktop | Jogos, Configurar (prévia ao vivo, RAM ao vivo, largadas), Treino (decisão, curvas, pesos ao vivo), Assistir, Ambiente |
 
 ## Requisitos

@@ -20,6 +20,8 @@ src/
                               workers (preview, watch, live, play)
 src/desktop/SnesGym.Desktop   app Avalonia: Engine/ (processo do motor, game.json, telemetria, workers), ViewModels, Views
 configs/games/                presets de jogo com a procedência dos endereços de RAM
+tools/                        route.py (roteiro de botões + sinais), goal_search.py (chegada por busca com savestates),
+                              obs_scenes.py e pixel_pad.py (live)
 tests/                        pytest (unidade, contrato e emulador real) e xUnit + render headless das telas
 ```
 
