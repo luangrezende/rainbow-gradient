@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SnesGym.Desktop.ViewModels"
+             xmlns:views="using:SnesGym.Desktop.Views"
+             x:Class="SnesGym.Desktop.Views.LiveFramePanel"
+             x:DataType="vm:LiveFrameViewModel">
+  <StackPanel Spacing="12">
+    <Border Classes="frame" MinHeight="200" ToolTip.Tip="O contorno marca o recorte que a rede recebe">
+      <Panel>
+        <views:FrameView Source="{Binding Raw}" Viewport="{Binding Viewport}" AutomationProperties.Name="Tela do emulador" />
+        <TextBlock Classes="muted" Text="Sem imagem" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding !HasFrame}" />
+      </Panel>
+    </Border>
+    <StackPanel Spacing="6" IsVisible="{Binding HasFrame}">
+      <TextBlock Classes="colhead" Text="O que a rede recebe" ToolTip.Tip="Do quadro mais antigo ao atual" />
+      <Border Classes="frame" Height="88">
+        <Image Source="{Binding Net}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+               AutomationProperties.Name="Quadros que a rede recebe" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

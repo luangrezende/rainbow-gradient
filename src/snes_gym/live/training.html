@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treino</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #15171d;
+    --ink: #eceef4;
+    --muted: #8d93a6;
+    --yellow: #f2c230;
+    --green: #3fcf7e;
+    --red: #ff5a64;
+    --pad: clamp(10px, 2vw, 22px);
+    --head: 96px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Inter", "Segoe UI", sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; gap: 14px; padding: var(--pad);
+  }
+  header { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
+  .title { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; min-width: 0; }
+  h1 { font-family: "Chakra Petch", "Bahnschrift", sans-serif; font-size: clamp(18px, 2.2vw, 22px); font-weight: 600; margin: 0; }
+  .run { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .stats { display: flex; gap: 10px 26px; margin-left: auto; flex-wrap: wrap; }
+  .stat b { display: block; font-size: clamp(17px, 2vw, 22px); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .stat.died b { color: var(--red); }
+  .stat.stuck b { color: var(--yellow); }
+  .stat.won b { color: var(--green); }
+  main { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
+  .tiles {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    width: min(100%, calc((100vh - var(--head) - 2 * var(--pad) - (var(--rows, 2) - 1) * 6px) * 1024 / (224 * var(--rows, 2))));
+  }
+  .tile { position: relative; }
+  .tile canvas {
+    display: block; width: 100%; height: auto; aspect-ratio: 256 / 224;
+    image-rendering: pixelated; border-radius: 6px; background: #000;
+  }
+  .role {
+    position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 4px;
+    background: rgba(21, 23, 29, .78); font-size: 13px;
+  }
+  .role.persona { background: var(--tint); color: var(--bg); font-weight: 600; }
+  .tile.persona canvas { outline: 2px solid var(--tint); outline-offset: -2px; }
+  #feed { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .empty { color: var(--muted); font-size: 16px; text-align: center; }
+  .empty code { color: var(--ink); }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 1100px) {
+    .stats { margin-left: 0; width: 100%; }
+  }
+  @media (max-width: 900px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; }
+  }
+  @media (max-width: 520px) {
+    .stats { gap: 8px; }
+    .stat span { white-space: normal; }
+    .role { font-size: 12px; }
+  }
+  @media (max-width: 360px) {
+    .tiles { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1 id="game">Treino</h1>
+    <span class="run" id="run"></span>
+  </div>
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="episodes">0</b><span>tentativas</span></div>
+    <div class="stat"><b id="speed">0</b><span>passos/s</span></div>
+    <div class="stat"><b id="median">0</b><span id="recent">avanço mediano</span></div>
+    <div class="stat"><b id="best">0</b><span>maior avanço</span></div>
+    <div class="stat died"><b id="died">0%</b><span>morreu</span></div>
+    <div class="stat stuck"><b id="stuck">0%</b><span>travou</span></div>
+    <div class="stat won"><b id="won">0%</b><span>venceu</span></div>
+  </div>
+</header>
+<main>
+  <div class="tiles" id="tiles" hidden></div>
+  <p class="empty" id="empty">Nenhum treino rodando. Comece um com <code>snes-gym train &lt;jogo&gt;</code>.</p>
+</main>
+<img id="feed" alt="">
+<script>
+  const ROLE_NAMES = { start: "Começo", hotspot: "Onde morre", found: "Itens", furthest: "Mais longe", explore: "Explorador", review: "Revisão", ahead: "Fase seguinte", archive: "Arquivo", mix: "Misto" };
+  const $ = (id) => document.getElementById(id);
+  const feed = $("feed");
+  let state = null;
+  let tiles = [];
+  let lost = false;
+
+  function connect() {
+    feed.src = "/grade?t=" + Date.now();
+  }
+  feed.addEventListener("error", () => setTimeout(connect, 2000));
+
+  // Emuladores do mesmo jeito de jogar ficam lado a lado: grupos maiores primeiro, depois na ordem do treino.
+  function displayOrder(roles, personas) {
+    const key = (i) => (personas[i] && personas[i].id) || roles[i] || "mix";
+    const size = {}, first = {};
+    roles.forEach((_, i) => { const k = key(i); size[k] = (size[k] || 0) + 1; first[k] ??= i; });
+    return roles.map((_, i) => i).sort((a, b) =>
+      size[key(b)] - size[key(a)] || first[key(a)] - first[key(b)] || a - b);
+  }
+
+  function buildTiles(roles, personas) {
+    const box = $("tiles");
+    const order = displayOrder(roles, personas);
+    if (tiles.map((t) => t.source).join() !== order.join()) {
+      box.replaceChildren();
+      tiles = order.map((source) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 224;
+        const label = document.createElement("span");
+        label.className = "role";
+        tile.append(canvas, label);
+        box.appendChild(tile);
+        return { source, tile, canvas, ctx: canvas.getContext("2d"), label };
+      });
+    }
+    box.style.setProperty("--rows", Math.ceil(roles.length / 4));
+    tiles.forEach((t) => {
+      const role = roles[t.source];
+      const p = personas[t.source];
+      const tint = p && p.color;
+      t.label.textContent = p ? p.label : ROLE_NAMES[role] || role || "Misto";
+      t.label.title = p ? `Joga de ${(ROLE_NAMES[role] || role || "Misto").toLowerCase()}` : "";
+      t.tile.classList.toggle("persona", Boolean(tint));
+      t.label.classList.toggle("persona", Boolean(tint));
+      t.tile.style.setProperty("--tint", tint || "");
+    });
+  }
+
+  // A grade chega como uma imagem só (uma conexão); cada IA é recortada dela para o seu quadro.
+  function draw() {
+    if (state && state.running && feed.naturalWidth && tiles.length) {
+      const cols = Math.min(state.cols, tiles.length);
+      const rows = Math.ceil(tiles.length / cols);
+      const tw = (feed.naturalWidth - (cols - 1) * state.gap) / cols;
+      const th = (feed.naturalHeight - (rows - 1) * state.gap) / rows;
+      tiles.forEach((t) => {
+        const i = t.source;
+        if (t.canvas.width !== tw || t.canvas.height !== th) {
+          t.canvas.width = tw;
+          t.canvas.height = th;
+          t.canvas.style.aspectRatio = `${tw} / ${th}`;
+        }
+        const x = (i % cols) * (tw + state.gap);
+        const y = Math.floor(i / cols) * (th + state.gap);
+        t.ctx.drawImage(feed, x, y, tw, th, 0, 0, tw, th);
+      });
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  async function refresh() {
+    try {
+      const response = await fetch("/state", { cache: "no-store" });
+      state = await response.json();
+    } catch {
+      lost = true;
+      setTimeout(refresh, 2000);
+      return;
+    }
+    if (lost) { lost = false; connect(); }
+    $("game").textContent = state.game;
+    document.title = "Treino: " + state.game;
+    $("stats").hidden = $("tiles").hidden = !state.running;
+    $("empty").hidden = state.running;
+    if (state.running) {
+      $("run").textContent = state.run;
+      $("episodes").textContent = state.episodes.toLocaleString("pt-BR");
+      $("speed").textContent = Math.round(state.steps_per_s);
+      $("median").textContent = state.median;
+      $("best").textContent = state.best;
+      $("recent").parentElement.title = `nas últimas ${state.recent} tentativas`;
+      $("died").textContent = state.died + "%";
+      $("stuck").textContent = state.stuck + "%";
+      $("won").textContent = state.won + "%";
+      buildTiles(state.roles || [], state.personas || []);
+      if (!feed.src) connect();
+    }
+    setTimeout(refresh, 2000);
+  }
+  refresh();
+</script>
+</body>
+</html>

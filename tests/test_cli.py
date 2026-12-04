@@ -1,50 +1,56 @@
 import json
 
-from rainbow_gradient.cli import EXIT_BLOCKED, EXIT_OK, main
+from snes_gym.cli import main
+from snes_gym.cli.setup import slug
+from snes_gym.paths import game_dir
 
-from .test_rom import _synthetic_z64
+from .conftest import PRESETS
 
 
-def test_doctor_reports_blocked_without_emulator(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAINBOW_GRADIENT_HOME", str(tmp_path))
-    assert main(["--json", "doctor"]) == EXIT_BLOCKED
+def _rom(tmp_path, content=b"rom"):
+    path = tmp_path / "jogo.sfc"
+    path.write_bytes(content)
+    return path
+
+
+def test_game_new_creates_a_definition_with_the_rom_hash(tmp_path, capsys):
+    rom = _rom(tmp_path)
+    assert main(["--json", "game", "new", "--name", "Donkey Kong Country", "--rom", str(rom)]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["integração"] == "BLOCKED"
+    assert out["id"] == "donkey-kong-country"
+    raw = json.loads((game_dir("donkey-kong-country") / "game.json").read_text(encoding="utf-8"))
+    assert raw["rom"] == str(rom.resolve()) and len(raw["rom_sha1"]) == 40
+    assert (game_dir("donkey-kong-country") / "states").is_dir()
 
 
-def test_capture_test_is_blocked_not_faked(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAINBOW_GRADIENT_HOME", str(tmp_path))
-    assert main(["--json", "capture", "test"]) == EXIT_BLOCKED
-    assert json.loads(capsys.readouterr().out)["status"] == "BLOCKED"
-
-
-def test_doctor_blocks_integration_when_rom_is_not_n64(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAINBOW_GRADIENT_HOME", str(tmp_path / "home"))
-    emu = tmp_path / "EmuHawk.exe"
-    emu.write_bytes(b"x")
-    snes = tmp_path / "game.sfc"
-    snes.write_bytes(b"\x00" * 0x8000)
-    assert main(["config", "set", "--emuhawk", str(emu), "--rom", str(snes)]) == EXIT_OK
+def test_game_new_does_not_overwrite_without_force(tmp_path, capsys):
+    rom = _rom(tmp_path)
+    main(["game", "new", "--name", "X", "--rom", str(rom)])
     capsys.readouterr()
-    assert main(["--json", "doctor"]) == EXIT_BLOCKED
-    out = json.loads(capsys.readouterr().out)
-    assert out["rom"].startswith("BLOCKED") and "adaptador" in out["rom"]
-    assert out["integração"] == "BLOCKED"
+    assert main(["--json", "game", "new", "--name", "X", "--rom", str(rom)]) == 1
+    assert "já existe" in json.loads(capsys.readouterr().out)["reason"]
 
 
-def test_preview_without_emulator_emits_versioned_error_line(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAINBOW_GRADIENT_HOME", str(tmp_path))
-    assert main(["preview"]) == EXIT_BLOCKED
-    msg = json.loads(capsys.readouterr().out.strip())
-    assert msg["v"] == 1 and msg["type"] == "error" and "EmuHawk" in msg["message"]
+def test_import_refuses_a_rom_other_than_the_verified_one(tmp_path, capsys):
+    rom = _rom(tmp_path, b"outra rom")
+    code = main(["--json", "game", "import", str(PRESETS / "super-mario-kart.json"), "--rom", str(rom)])
+    assert code == 1
+    assert "SHA-1" in json.loads(capsys.readouterr().out)["reason"]
 
 
-def test_config_and_validate_synthetic_rom(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAINBOW_GRADIENT_HOME", str(tmp_path / "home"))
-    rom = tmp_path / "fixture.z64"
-    rom.write_bytes(_synthetic_z64())
-    assert main(["config", "set", "--rom", str(rom)]) == EXIT_OK
+def test_check_reports_what_is_missing(tmp_path, capsys):
+    main(["game", "new", "--name", "X", "--rom", str(_rom(tmp_path))])
     capsys.readouterr()
-    assert main(["--json", "game", "validate"]) == EXIT_OK
-    out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "PASS" and out["region"] == "USA"
+    assert main(["--json", "game", "check", "x"]) == 3
+    problems = json.loads(capsys.readouterr().out)["problems"]
+    assert any("largada" in p for p in problems)
+
+
+def test_missing_game_is_a_clean_failure(capsys):
+    assert main(["--json", "rival", "nao-existe"]) == 1
+    assert "não existe" in json.loads(capsys.readouterr().out)["reason"]
+
+
+def test_slug():
+    assert slug("Super Mário World!") == "super-mario-world"
+    assert slug("***") == "jogo"

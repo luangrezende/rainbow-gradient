@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SnesGym.Desktop.ViewModels"
+             x:Class="SnesGym.Desktop.Views.DecisionPanel"
+             x:DataType="vm:DecisionViewModel">
+  <StackPanel Spacing="18">
+    <StackPanel Spacing="2">
+      <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap">
+        <Run Text="{Binding ActionLabel, Mode=OneWay}" />
+        <Run Foreground="{DynamicResource MutedTextBrush}" Text="{Binding ButtonsText, Mode=OneWay, StringFormat=' {0}'}"
+             FontWeight="Normal" FontSize="14" />
+      </TextBlock>
+      <TextBlock Classes="muted" Text="{Binding EpisodeText}" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <StackPanel Spacing="2" ToolTip.Tip="Recompensa futura que a rede espera a partir deste ponto">
+        <TextBlock Classes="colhead" Text="Valor esperado" />
+        <TextBlock Classes="metric" Text="{Binding ValueText}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="2">
+        <TextBlock Classes="colhead" Text="Progresso" />
+        <TextBlock Classes="metric" Text="{Binding ProgressText}" />
+      </StackPanel>
+    </Grid>
+    <TextBlock Classes="muted caption" Text="{Binding FlagsText}" IsVisible="{Binding HasFlags}" />
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="colhead" Text="Probabilidade de cada ação" />
+      <ItemsControl ItemsSource="{Binding Probabilities}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ProbabilityRow">
+            <Grid ColumnDefinitions="120,Auto,*" ColumnSpacing="10" Margin="0,2">
+              <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                         FontWeight="{Binding IsChosen, Converter={x:Static vm:Converters.BoldWhen}}" />
+              <Border Grid.Column="1" Classes="bar" Classes.chosen="{Binding IsChosen}" Width="{Binding BarWidth}" />
+              <TextBlock Grid.Column="2" Classes="muted caption" Text="{Binding Percent}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="20">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="colhead" Text="{Binding StepRewardText, StringFormat='Neste passo {0}'}" />
+        <ItemsControl ItemsSource="{Binding StepTerms}" ItemTemplate="{StaticResource TermRowTemplate}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock Classes="colhead" Text="{Binding EpisodeRewardText, StringFormat='No episódio {0}'}" />
+        <ItemsControl ItemsSource="{Binding EpisodeTerms}" ItemTemplate="{StaticResource TermRowTemplate}" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="6" ToolTip.Tip="A RAM serve só à recompensa; a rede vê só a imagem">
+      <TextBlock Classes="colhead" Text="RAM" />
+      <ItemsControl ItemsSource="{Binding Signals}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SignalRow">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+              <TextBlock Text="{Binding Name}" FontSize="12" />
+              <TextBlock Grid.Column="1" FontSize="12" FontFeatures="+tnum" Text="{Binding Value}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

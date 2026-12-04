@@ -1,53 +1,41 @@
 import io
 import json
 
-import pytest
+import numpy as np
 
-from rainbow_gradient.games.catalog import preview_profile, profile_for_system
-from rainbow_gradient.runtime.worker import PROTOCOL_VERSION, RttWindow, Throttle, WorkerChannel
+from snes_gym.bridge.link import Frame
+from snes_gym.worker import PROTOCOL_VERSION, RttWindow, Throttle, WorkerChannel, frame_message
 
 
-def test_channel_writes_one_versioned_json_line_per_message():
+def test_channel_writes_versioned_json_lines():
     out = io.StringIO()
-    channel = WorkerChannel(out=out, inp=io.StringIO())
-    channel.emit({"type": "status", "state": "starting"})
-    channel.error("falhou")
-    lines = [json.loads(line) for line in out.getvalue().splitlines()]
-    assert [m["v"] for m in lines] == [PROTOCOL_VERSION, PROTOCOL_VERSION]
-    assert lines[1] == {"v": PROTOCOL_VERSION, "type": "error", "message": "falhou"}
+    WorkerChannel(out=out, inp=io.StringIO()).emit({"type": "status"})
+    assert json.loads(out.getvalue()) == {"v": PROTOCOL_VERSION, "type": "status"}
 
 
-@pytest.mark.parametrize("stdin", ["stop\n", "", "ruído\nstop\nresto\n"])
-def test_channel_stops_on_stop_line_or_end_of_input(stdin):
-    channel = WorkerChannel(out=io.StringIO(), inp=io.StringIO(stdin))
-    channel.listen_for_stop()
-    assert channel.stop.wait(2)
+def test_channel_queues_commands_until_stop():
+    ch = WorkerChannel(out=io.StringIO(), inp=io.StringIO("save a.State\n\nload a.State\nstop\nignorado\n"))
+    ch._watch_input()
+    assert ch.stop.is_set()
+    assert [ch.next_command(), ch.next_command(), ch.next_command()] == ["save a.State", "load a.State", None]
 
 
-def test_throttle_limits_rate_but_lets_forced_messages_through():
+def test_throttle_limits_rate_but_force_passes():
     now = [0.0]
-    throttle = Throttle(fps=10, clock=lambda: now[0])
-    assert throttle.ready()
+    t = Throttle(10, clock=lambda: now[0])
+    assert t.ready()
     now[0] = 0.05
-    assert not throttle.ready()
-    assert throttle.ready(force=True)
-    now[0] = 0.16
-    assert throttle.ready()
+    assert not t.ready()
+    assert t.ready(force=True)
+    now[0] = 0.2
+    assert t.ready()
 
 
-def test_catalog_maps_system_to_adapter_and_training_perception():
-    smk = profile_for_system("SNES")
-    assert smk.name == "Super Mario Kart"
-    assert smk.perception.shape == (4, 48, 96)
-    assert profile_for_system("N64").name == "Mario Kart 64"
-    with pytest.raises(ValueError):
-        profile_for_system("NES")
-    assert preview_profile("NULL").name == "Mario Kart 64"
-
-
-def test_rtt_window_reports_median_and_p95_of_recent_steps_only():
-    rtt = RttWindow(size=4)
-    assert rtt.summary() == (0.0, 0.0)
-    for value in (100.0, 1.0, 2.0, 3.0, 4.0):
-        rtt.add(value)
-    assert rtt.summary() == (2.5, 4.0)
+def test_frame_message_has_raw_and_network_images():
+    frame = Frame(np.zeros((224, 256, 3), np.uint8), 10, False)
+    obs = np.zeros((4, 48, 96), np.uint8)
+    rtt = RttWindow()
+    rtt.add(2.0)
+    msg = frame_message(frame, obs, True, 5, rtt)
+    assert msg["raw_size"] == [256, 224] and msg["net_shape"] == [4, 48, 96]
+    assert msg["raw_png"] and msg["net_png"] and msg["rtt_ms_p50"] == 2.0

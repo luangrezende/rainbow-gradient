@@ -1,157 +1,516 @@
 import pytest
 
-from rainbow_gradient.learning.reward import OracleConfig, RaceSignals, RewardOracle, RewardWeights
+from snes_gym.game import RewardTerm
+from snes_gym.reward import RewardEngine
+
+from .conftest import make_game
 
 
-def _drive(oracle, positions):
-    return [oracle.step(RaceSignals(p)) for p in positions]
-
-
-def test_forward_progress_is_rewarded_by_term():
-    o = RewardOracle()
-    o.reset(0.10)
-    r = o.step(RaceSignals(0.12))
-    assert r.reward.terms["progress"] == pytest.approx(100 * 0.02)
-    assert r.reward.terms["time"] < 0
-
-
-def test_finish_line_wrap_counts_as_forward():
-    o = RewardOracle()
-    o.reset(0.99)
-    r = o.step(RaceSignals(0.01))
-    assert r.reward.terms["progress"] == pytest.approx(2.0)
-    assert "discontinuity" not in r.flags
-
-
-def test_back_and_forth_does_not_farm_reward():
-    o = RewardOracle()
-    o.reset(0.50)
-    steps = _drive(o, [0.52, 0.50, 0.52, 0.50, 0.52])
-    progress = sum(s.reward.terms.get("progress", 0) for s in steps)
-    assert progress == pytest.approx(2.0)
-    assert sum(s.reward.terms.get("reverse", 0) for s in steps) < 0
-
-
-def test_checkpoints_pay_once_in_order():
-    o = RewardOracle(OracleConfig(checkpoints_per_lap=10))
-    o.reset(0.08)
-    steps = _drive(o, [0.11, 0.09, 0.11, 0.12])
-    assert sum(s.reward.terms.get("checkpoint", 0) for s in steps) == 1.0
-
-
-def test_three_laps_terminate_with_finish_bonus():
-    o = RewardOracle(OracleConfig(laps_to_finish=3))
-    o.reset(0.0)
-    pos, last = 0.0, None
-    for _ in range(3 * 50):
-        pos = (pos + 0.02) % 1.0
-        last = o.step(RaceSignals(pos))
-        if last.terminated:
-            break
-    assert last is not None and last.terminated
-    assert o.laps == 3 and last.reward.terms["finish"] == 50.0
-
-
-def test_grid_behind_line_does_not_close_a_lap_on_first_crossing():
-    o = RewardOracle(OracleConfig(laps_to_finish=3))
-    o.reset(0.95)
-    pos = 0.95
-    for _ in range(5):
-        pos = (pos + 0.02) % 1.0
-        o.step(RaceSignals(pos))
-    assert o.laps == 0
-    for _ in range(50):
-        pos = (pos + 0.02) % 1.0
-        o.step(RaceSignals(pos))
-    assert o.laps == 1
-
-
-def test_mid_track_start_counts_first_line_crossing_as_a_lap():
-    o = RewardOracle(OracleConfig(laps_to_finish=5))
-    o.reset(0.57, before_start=False)
-    pos = 0.57
-    for _ in range(25):
-        pos = (pos + 0.02) % 1.0
-        o.step(RaceSignals(pos))
-    assert o.laps == 1
-
-
-def test_game_saying_race_not_started_skips_first_crossing_even_near_line():
-    o = RewardOracle()
-    o.reset(0.2, before_start=True)
-    pos = 0.2
-    for _ in range(45):
-        pos = (pos + 0.02) % 1.0
-        o.step(RaceSignals(pos))
-    assert o.laps == 0
-
-
-def test_teleport_is_flagged_and_not_paid():
-    o = RewardOracle()
-    o.reset(0.10)
-    r = o.step(RaceSignals(0.40))
-    assert "discontinuity" in r.flags and "progress" not in r.reward.terms
-
-
-def test_stall_penalty_then_stuck_truncation():
-    o = RewardOracle(OracleConfig(stall_steps=3, stuck_steps=5))
-    o.reset(0.3)
-    steps = _drive(o, [0.3] * 5)
-    assert "stall" in steps[2].flags and steps[2].reward.terms["stall"] < 0
-    assert steps[-1].stuck and not steps[-2].stuck
-
-
-def test_circling_is_detected():
-    o = RewardOracle(OracleConfig(circling_window=20, circling_ratio=4.0))
-    o.reset(0.5)
-    steps = _drive(o, [0.5 + (0.01 if i % 2 else 0.0) for i in range(30)])
-    assert "circling" in steps[-1].flags
-
-
-def test_fall_and_lap_mismatch_flags():
-    o = RewardOracle(OracleConfig(weights=RewardWeights(fall=-7)))
-    o.reset(0.2)
-    r = o.step(RaceSignals(0.2, game_lap=2, fell=True))
-    assert r.reward.terms["fall"] == -7 and {"fall", "lap_mismatch"} <= r.flags
-
-
-def test_offroad_is_penalized_every_step_and_flagged():
-    o = RewardOracle(OracleConfig(weights=RewardWeights(offroad=-0.2)))
-    o.reset(0.2)
-    on_sand = o.step(RaceSignals(0.21, offroad=True))
-    on_road = o.step(RaceSignals(0.22))
-    assert on_sand.reward.terms["offroad"] == -0.2 and "offroad" in on_sand.flags
-    assert "offroad" not in on_road.reward.terms and "offroad" not in on_road.flags
-    assert on_sand.reward.total < on_road.reward.total
-
-
-def test_progress_made_on_sand_is_consumed_but_not_paid():
-    o = RewardOracle(
-        OracleConfig(weights=RewardWeights(offroad=-0.3, offroad_progress=0.0), checkpoints_per_lap=10)
+def _engine(rewards, progress=None, end=None):
+    return RewardEngine(
+        make_game(rewards=rewards, progress=progress or {"value": "x", "max_jump": 50}, end=end or [])
     )
-    o.reset(0.07)
-    cut = o.step(RaceSignals(0.11, offroad=True))
-    assert "progress" not in cut.reward.terms and "checkpoint" not in cut.reward.terms
-    assert cut.reward.terms["offroad"] == -0.3 and "offroad_progress_withheld" in cut.flags
-    back = o.step(RaceSignals(0.12))
-    assert back.reward.terms["progress"] == pytest.approx(1.0), "só o avanço feito no asfalto é pago"
 
 
-def test_shortcut_through_sand_pays_less_than_same_stretch_on_road():
-    w = RewardWeights(offroad=-0.3, offroad_progress=0.0)
-
-    def run(offroad_steps):
-        o = RewardOracle(OracleConfig(weights=w))
-        o.reset(0.1)
-        total, pos = 0.0, 0.1
-        for i in range(20):
-            pos += 0.01
-            total += o.step(RaceSignals(pos, offroad=i < offroad_steps)).reward.total
-        return total
-
-    assert run(offroad_steps=10) < run(offroad_steps=0)
+def _drive(engine, xs, **extra):
+    return [engine.step({"x": x, "lives": 3, **extra}) for x in xs]
 
 
-def test_out_of_range_signal_is_rejected():
-    with pytest.raises(ValueError):
-        RewardOracle().step(RaceSignals(1.0))
+def test_only_new_progress_pays_and_back_and_forth_does_not_farm():
+    e = _engine(
+        [{"id": "p", "kind": "progress", "weight": 2}, {"id": "back", "kind": "regress", "weight": -1}]
+    )
+    e.reset({"x": 100, "lives": 3})
+    steps = _drive(e, [110, 105, 110, 115])
+    assert [s.terms.get("p", 0) for s in steps] == [20, 0, 0, 10]
+    assert steps[1].terms["back"] == -5
+    assert e.best_progress == 15
+
+
+def test_jumps_larger_than_max_jump_are_ignored():
+    e = _engine([{"id": "p", "kind": "progress", "weight": 1}])
+    e.reset({"x": 0, "lives": 3})
+    s = _drive(e, [200, 205])
+    assert s[0].terms == {} and "discontinuity" in s[0].flags
+    assert s[1].terms["p"] == 5
+
+
+def test_milestones_pay_each_multiple_once_and_skip_the_start_line():
+    e = _engine([{"id": "cp", "kind": "milestone", "every": 10, "weight": 1}])
+    e.reset({"x": -1, "lives": 3})
+    steps = _drive(e, [0, 9, 10, 5, 10, 21])
+    assert [s.terms.get("cp", 0) for s in steps] == [0, 0, 1, 0, 0, 1]
+
+
+def test_hold_consumes_progress_without_paying():
+    e = RewardEngine(
+        make_game(
+            signals=[
+                {"name": "x", "address": 1},
+                {"name": "lives", "address": 2},
+                {"name": "sand", "address": 3},
+            ],
+            progress={"value": "x", "max_jump": 50, "hold_when": "sand == 1"},
+            rewards=[
+                {"id": "p", "kind": "progress", "weight": 1},
+                {"id": "cp", "kind": "milestone", "every": 10, "weight": 1},
+                {"id": "lap", "kind": "milestone", "every": 10, "weight": 5, "ignore_hold": True},
+            ],
+        )
+    )
+    e.reset({"x": 0, "lives": 3, "sand": 0})
+    held = e.step({"x": 12, "lives": 3, "sand": 1})
+    assert held.terms == {"lap": 5} and "progress_held" in held.flags
+    assert e.step({"x": 14, "lives": 3, "sand": 0}).terms == {"p": 2}
+
+
+def test_step_term_with_condition_marks_active():
+    e = _engine(
+        [
+            {"id": "t", "kind": "step", "weight": -0.01},
+            {"id": "far", "kind": "step", "when": "x > 5", "weight": -1},
+        ]
+    )
+    e.reset({"x": 0, "lives": 3})
+    a, b = _drive(e, [1, 6])
+    assert a.terms == {"t": -0.01} and a.active == {"t"}
+    assert b.terms == {"t": -0.01, "far": -1} and b.active == {"t", "far"}
+
+
+def test_step_term_with_value_pays_the_value_each_step_so_closer_weighs_more():
+    e = _engine([{"id": "near", "kind": "step", "value": "max(0, 10 - x) / 10", "weight": -2}])
+    e.reset({"x": 20, "lives": 3})
+    far, close, touching = _drive(e, [20, 5, 0])
+    assert far.terms == {} and close.terms == {"near": -1.0} and touching.terms == {"near": -2.0}
+    assert close.active == {"near"}
+
+
+def test_delta_clip_loss_penalizes_only_lost_lives():
+    e = _engine([{"id": "life", "kind": "delta", "value": "lives", "clip": "loss", "weight": 5}])
+    e.reset({"x": 0, "lives": 3})
+    r = [e.step({"x": 0, "lives": n}) for n in (3, 2, 4)]
+    assert [s.terms.get("life", 0) for s in r] == [0, -5, 0]
+
+
+def test_stall_then_stuck_timeout():
+    e = _engine(
+        [{"id": "stall", "kind": "stall", "steps": 2, "weight": -1}],
+        progress={"value": "x", "stuck_steps": 3},
+    )
+    e.reset({"x": 0, "lives": 3})
+    r = _drive(e, [0, 0, 0])
+    assert [s.terms.get("stall", 0) for s in r] == [0, -1, -1]
+    assert r[-1].outcome == "timeout"
+
+
+def test_running_out_of_time_stuck_pays_its_own_end_term():
+    e = _engine(
+        [{"id": "late", "kind": "end", "outcome": "timeout", "weight": -60}],
+        progress={"value": "x", "stuck_steps": 3},
+    )
+    e.reset({"x": 0, "lives": 3})
+    r = _drive(e, [0, 0, 0])
+    assert [s.terms.get("late", 0) for s in r] == [0, 0, -60]
+
+
+def test_end_rules_and_end_terms():
+    e = _engine(
+        [
+            {"id": "win", "kind": "end", "outcome": "finished", "weight": 50},
+            {"id": "dead", "kind": "end", "outcome": "failed", "weight": -10},
+        ],
+        end=[{"when": "lives == 0", "outcome": "failed"}, {"when": "progress >= 20", "outcome": "finished"}],
+    )
+    e.reset({"x": 0, "lives": 3})
+    assert e.step({"x": 25, "lives": 3}).terms == {"win": 50}
+    e.reset({"x": 0, "lives": 3})
+    last = e.step({"x": 1, "lives": 0})
+    assert last.outcome == "failed" and last.terms == {"dead": -10}
+
+
+def test_end_term_with_value_pays_by_how_the_episode_ended():
+    e = _engine(
+        [
+            {
+                "id": "whole",
+                "kind": "end",
+                "outcome": "finished",
+                "weight": 30,
+                "value": "1 if lives == 3 else 0",
+            },
+            {
+                "id": "fast",
+                "kind": "end",
+                "outcome": "finished",
+                "weight": 40,
+                "value": "max(0, 1 - steps / 4)",
+            },
+        ],
+        end=[{"when": "progress >= 20", "outcome": "finished"}],
+    )
+    e.reset({"x": 0, "lives": 3})
+    assert e.step({"x": 25, "lives": 3}).terms == {"whole": 30, "fast": 30}
+    e.reset({"x": 0, "lives": 2})
+    for x in (5, 10, 15):
+        e.step({"x": x, "lives": 2})
+    assert e.step({"x": 25, "lives": 2}).terms == {}
+
+
+def test_live_reward_change_keeps_progress_and_applies_next_step():
+    e = _engine([{"id": "p", "kind": "progress", "weight": 1}])
+    e.reset({"x": 0, "lives": 3})
+    e.step({"x": 10, "lives": 3})
+    e.set_rewards([RewardTerm("p", "p", "progress", 3.0)])
+    assert e.step({"x": 12, "lives": 3}).terms["p"] == pytest.approx(6)
+    e.set_rewards([RewardTerm("p", "p", "progress", 3.0, enabled=False)])
+    assert e.step({"x": 14, "lives": 3}).terms == {}
+    assert e.best_progress == 14
+
+
+def test_end_rule_already_true_at_the_start_counts_only_after_it_turns_false():
+    game = make_game(
+        signals=[{"name": "x", "address": "0x10", "kind": "u16le"}, {"name": "cleared", "address": 32}],
+        end=[{"when": "cleared >= 16", "outcome": "finished"}],
+    )
+    engine = RewardEngine(game)
+    engine.reset({"x": 0, "cleared": 17})
+    assert engine.step({"x": 1, "cleared": 17}).outcome is None
+    assert engine.step({"x": 2, "cleared": 1}).outcome is None
+    assert engine.step({"x": 3, "cleared": 16}).outcome == "finished"
+
+
+def _height(engine, ys):
+    return [engine.step({"x": 0, "lives": 3, "y": y}).terms.get("up", 0) for y in ys]
+
+
+def _climb_engine():
+    signals = [
+        {"name": "x", "address": "0x10", "kind": "u16le"},
+        {"name": "lives", "address": 32},
+        {"name": "y", "address": "0x20", "kind": "u16le"},
+    ]
+    return RewardEngine(
+        make_game(
+            signals=signals,
+            rewards=[{"id": "up", "kind": "record", "value": "-y", "weight": 1}],
+            progress={"value": "x", "max_jump": 50},
+        )
+    )
+
+
+def test_record_pays_only_heights_above_the_best_of_the_episode_so_bobbing_does_not_farm():
+    e = _climb_engine()
+    e.reset({"x": 0, "lives": 3, "y": 500})
+    assert _height(e, [500, 480, 470, 490, 500, 480, 460]) == [0, 20, 10, 0, 0, 0, 10]
+
+
+def test_record_ignores_a_jump_larger_than_max_jump_and_keeps_counting_from_there():
+    e = _climb_engine()
+    e.reset({"x": 0, "lives": 3, "y": 500})
+    assert _height(e, [500, 0, 10000, 9990]) == [0, 0, 0, 10]
+
+
+def test_record_starts_over_on_each_episode():
+    e = _climb_engine()
+    e.reset({"x": 0, "lives": 3, "y": 500})
+    _height(e, [500, 450])
+    e.reset({"x": 0, "lives": 3, "y": 500})
+    assert _height(e, [500, 480]) == [0, 20]
+
+
+def test_record_needs_a_value():
+    from snes_gym.game import GameError
+
+    with pytest.raises(GameError, match="record"):
+        make_game(rewards=[{"id": "up", "kind": "record", "weight": 1}])
+
+
+def test_a_new_record_counts_as_moving_so_a_long_climb_is_not_stalled_or_timed_out():
+    signals = [
+        {"name": "x", "address": "0x10", "kind": "u16le"},
+        {"name": "lives", "address": 32},
+        {"name": "y", "address": "0x20", "kind": "u16le"},
+    ]
+    e = RewardEngine(
+        make_game(
+            signals=signals,
+            rewards=[
+                {"id": "up", "kind": "record", "value": "-y", "weight": 1},
+                {"id": "stall", "kind": "stall", "steps": 2, "weight": -1},
+            ],
+            progress={"value": "x", "max_jump": 50, "stuck_steps": 3},
+        )
+    )
+    e.reset({"x": 0, "lives": 3, "y": 500})
+    climb = [e.step({"x": 0, "lives": 3, "y": 500 - 10 * k}) for k in range(1, 6)]
+    assert all(s.outcome is None and "stall" not in s.terms for s in climb)
+    still = [e.step({"x": 0, "lives": 3, "y": 450}) for _ in range(3)]
+    assert still[-1].outcome == "timeout"
+
+
+def test_death_after_an_extra_life_ends_the_episode_when_the_rule_compares_with_the_previous_step():
+    e = _engine([], end=[{"when": "lives < lives_prev", "outcome": "failed"}])
+    e.reset({"x": 0, "lives": 5})
+    outcomes = [e.step({"x": 0, "lives": n}).outcome for n in (5, 6, 6, 5)]
+    assert outcomes == [None, None, None, "failed"]
+
+
+def test_previous_step_names_are_valid_in_rules():
+    game = make_game(end=[{"when": "lives < lives_prev", "outcome": "failed"}])
+    assert game.end[0].when == "lives < lives_prev"
+
+
+_XY = [
+    {"name": "x", "address": "0x10", "kind": "u16le"},
+    {"name": "lives", "address": 32},
+    {"name": "y", "address": "0x20", "kind": "u16le"},
+]
+
+
+def _death_term(**repeat):
+    return {
+        "id": "death",
+        "kind": "end",
+        "outcome": "failed",
+        "weight": -10,
+        "repeat": {"at": ["x", "y"], "radius": 50, "add": 0.5, "max": 1.0, **repeat},
+    }
+
+
+def _repeat_engine(**repeat):
+    return RewardEngine(
+        make_game(
+            signals=_XY,
+            rewards=[_death_term(**repeat)],
+            end=[{"when": "lives < lives_prev", "outcome": "failed"}],
+        )
+    )
+
+
+def _die_at(e, x, y):
+    e.reset({"x": x, "lives": 3, "y": y})
+    e.step({"x": x, "lives": 3, "y": y})
+    return e.step({"x": x, "lives": 2, "y": y}).terms["death"]
+
+
+def test_dying_again_where_it_died_before_costs_more_each_time_up_to_the_cap():
+    e = _repeat_engine()
+    assert [_die_at(e, 1792, 9700 + k) for k in range(4)] == [-10, -15, -20, -20]
+
+
+def test_dying_somewhere_new_costs_the_base_weight():
+    e = _repeat_engine()
+    _die_at(e, 1792, 9700)
+    _die_at(e, 1792, 9700)
+    assert _die_at(e, 1792, 9000) == -10
+    assert _die_at(e, 400, 9700) == -10
+
+
+def test_only_the_last_window_deaths_count_so_a_mistake_she_stopped_making_is_forgiven():
+    e = _repeat_engine(window=2)
+    _die_at(e, 1792, 9700)
+    _die_at(e, 100, 100)
+    _die_at(e, 3000, 100)
+    assert _die_at(e, 1792, 9700) == -10
+
+
+def test_repeat_memory_survives_a_hot_reload_of_the_weights():
+    e = _repeat_engine()
+    _die_at(e, 1792, 9700)
+    e.set_rewards(make_game(signals=_XY, rewards=[_death_term()]).rewards)
+    assert _die_at(e, 1792, 9700) == -15
+
+
+def test_losing_the_partner_again_where_it_was_lost_before_costs_more_and_elsewhere_the_base():
+    e = RewardEngine(
+        make_game(
+            signals=_XY,
+            rewards=[
+                {
+                    "id": "kong_out",
+                    "kind": "delta",
+                    "value": "3 - lives",
+                    "clip": "gain",
+                    "weight": -10,
+                    "repeat": {"at": ["x", "y"], "radius": 50, "add": 0.5, "max": 1.0},
+                }
+            ],
+        )
+    )
+
+    def lose_at(x, y):
+        e.reset({"x": x, "lives": 3, "y": y})
+        e.step({"x": x, "lives": 3, "y": y})
+        return e.step({"x": x, "lives": 2, "y": y}).terms["kong_out"]
+
+    assert [lose_at(800, 300) for _ in range(3)] == [-10, -15, -20]
+    assert lose_at(2000, 300) == -10
+
+
+@pytest.mark.parametrize(
+    ("term", "message"),
+    [
+        ({"id": "p", "kind": "step", "weight": -1, "repeat": {"at": ["x"]}}, "repeat"),
+        ({**_death_term(), "repeat": {"at": []}}, "repeat"),
+        ({**_death_term(), "repeat": {"at": ["x"], "radius": 0}}, "radius"),
+        ({**_death_term(), "repeat": {"at": ["nope"]}}, "nope"),
+    ],
+)
+def test_repeat_is_validated(term, message):
+    from snes_gym.game import GameError
+
+    with pytest.raises(GameError, match=message):
+        make_game(signals=_XY, rewards=[term])
+
+
+def _visit_engine(when="", stall_steps=0, stuck=0):
+    rewards = [{"id": "explore", "kind": "visit", "at": ["x", "y"], "every": 64, "weight": 1}]
+    if when:
+        rewards[0]["when"] = when
+    if stall_steps:
+        rewards.append({"id": "stall", "kind": "stall", "steps": stall_steps, "weight": -1})
+    return RewardEngine(
+        make_game(
+            signals=_XY,
+            rewards=rewards,
+            progress={"value": "x", "max_jump": 500, "stuck_steps": stuck},
+        )
+    )
+
+
+def _go(e, points):
+    return [e.step({"x": x, "lives": 3, "y": y}) for x, y in points]
+
+
+def _shared_engine(cells):
+    from snes_gym.reward import RewardEngine as Engine
+
+    game = make_game(
+        signals=_XY,
+        rewards=[
+            {"id": "novel", "kind": "visit", "at": ["x", "y"], "every": 64, "shared": True, "weight": 5}
+        ],
+        progress={"value": "x", "max_jump": 500},
+    )
+    return Engine(game, shared=cells)
+
+
+def test_shared_visit_pays_a_cell_once_for_the_whole_training_and_again_in_another_level():
+    from snes_gym.reward import SharedCells
+
+    cells = SharedCells()
+    first, second = _shared_engine(cells), _shared_engine(cells)
+    first.reset({"x": 0, "lives": 3, "y": 0}, scope="3")
+    second.reset({"x": 0, "lives": 3, "y": 0}, scope="3")
+    assert _go(first, [(100, 0)])[0].terms == {"novel": 5}
+    assert "novel" not in _go(second, [(100, 0)])[0].terms
+    first.reset({"x": 0, "lives": 3, "y": 0}, scope="3")
+    assert "novel" not in _go(first, [(100, 0)])[0].terms
+    second.reset({"x": 0, "lives": 3, "y": 0}, scope="4")
+    assert _go(second, [(100, 0)])[0].terms == {"novel": 5}
+
+
+def test_shared_cells_survive_a_training_restart(tmp_path):
+    from snes_gym.reward import SharedCells
+
+    path = tmp_path / "novelty.json"
+    before = SharedCells()
+    before.load(path)
+    engine = _shared_engine(before)
+    engine.reset({"x": 0, "lives": 3, "y": 0}, scope="3")
+    _go(engine, [(100, 0), (200, 0)])
+    before.save()
+    after = SharedCells()
+    after.load(path)
+    again = _shared_engine(after)
+    again.reset({"x": 0, "lives": 3, "y": 0}, scope="3")
+    assert [s.terms.get("novel", 0) for s in _go(again, [(100, 0), (200, 0), (300, 0)])] == [0, 0, 5]
+
+
+def test_visit_pays_each_new_cell_once_in_any_direction():
+    e = _visit_engine()
+    e.reset({"x": 1792, "lives": 3, "y": 9700})
+    steps = _go(e, [(1792, 9710), (1792, 9780), (1700, 9780), (1792, 9700), (1600, 9780)])
+    assert [s.terms.get("explore", 0) for s in steps] == [0, 1, 1, 0, 1]
+
+
+def test_visit_starts_over_each_episode():
+    e = _visit_engine()
+    e.reset({"x": 0, "lives": 3, "y": 0})
+    _go(e, [(100, 0)])
+    e.reset({"x": 0, "lives": 3, "y": 0})
+    assert _go(e, [(100, 0)])[0].terms["explore"] == 1
+
+
+def test_visit_behind_the_furthest_point_does_not_pay_when_restricted_to_the_front():
+    e = _visit_engine(when="x >= x_start + progress - 100")
+    e.reset({"x": 0, "lives": 3, "y": 0})
+    _go(e, [(64, 0), (128, 0), (192, 0)])
+    steps = _go(e, [(128, 100), (0, 100)])
+    assert steps[0].terms.get("explore") == 1 and "explore" not in steps[1].terms
+
+
+def test_cell_new_only_to_the_attempt_pays_but_does_not_hold_off_the_stuck_cut():
+    e = _visit_engine(stall_steps=2, stuck=3)
+    e.reset({"x": 1792, "lives": 3, "y": 9700})
+    away = _go(e, [(1792, 9700 + 70 * k) for k in range(1, 4)])
+    assert all(s.terms.get("explore") == 1 for s in away)
+    assert "stall" in away[1].terms and away[-1].outcome == "timeout"
+
+
+def test_cell_the_training_never_saw_counts_as_moving_so_going_down_is_not_stalled():
+    from snes_gym.reward import RewardEngine as Engine
+    from snes_gym.reward import SharedCells
+
+    game = make_game(
+        signals=_XY,
+        rewards=[
+            {"id": "novel", "kind": "visit", "at": ["x", "y"], "every": 64, "shared": True, "weight": 5},
+            {"id": "stall", "kind": "stall", "steps": 2, "weight": -1},
+        ],
+        progress={"value": "x", "max_jump": 500, "stuck_steps": 3},
+    )
+    e = Engine(game, shared=SharedCells())
+    e.reset({"x": 1792, "lives": 3, "y": 9700}, scope="3")
+    away = _go(e, [(1792, 9700 + 70 * k) for k in range(1, 6)])
+    assert all(s.outcome is None and "stall" not in s.terms for s in away)
+    still = _go(e, [(1792, 10050)] * 3)
+    assert still[-1].outcome == "timeout"
+
+
+@pytest.mark.parametrize(
+    ("term", "message"),
+    [
+        ({"id": "v", "kind": "visit", "weight": 1, "every": 64}, "at"),
+        ({"id": "v", "kind": "visit", "weight": 1, "at": ["x"], "every": 0.5}, "every"),
+        ({"id": "v", "kind": "visit", "weight": 1, "at": ["nope"], "every": 64}, "nope"),
+        ({"id": "v", "kind": "step", "weight": 1, "shared": True}, "shared"),
+    ],
+)
+def test_visit_is_validated(term, message):
+    from snes_gym.game import GameError
+
+    with pytest.raises(GameError, match=message):
+        make_game(signals=_XY, rewards=[term])
+
+
+def test_patient_attempt_keeps_going_without_progress_but_still_pays_the_stall():
+    e = _engine(
+        [{"id": "stall", "kind": "stall", "steps": 2, "weight": -1}],
+        progress={"value": "x", "stuck_steps": 3},
+    )
+    e.reset({"x": 0, "lives": 3}, patient=True)
+    r = _drive(e, [0, 0, 0, 0, 0])
+    assert all(s.outcome is None for s in r)
+    assert [s.terms.get("stall", 0) for s in r] == [0, -1, -1, -1, -1]
+    e.reset({"x": 0, "lives": 3})
+    assert _drive(e, [0, 0, 0])[-1].outcome == "timeout"
+
+
+def test_persona_multiplies_only_the_rewards_it_values():
+    e = _engine([{"id": "p", "kind": "progress", "weight": 2}, {"id": "t", "kind": "step", "weight": -1}])
+    e.reset({"x": 0, "lives": 3})
+    e.set_persona({"p": 3})
+    assert e.step({"x": 10, "lives": 3}).terms == {"p": 60, "t": -1}
+    e.set_persona({})
+    assert e.step({"x": 20, "lives": 3}).terms == {"p": 20, "t": -1}

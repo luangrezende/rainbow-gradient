@@ -1,7 +1,7 @@
 [project]
-name = "rainbow-gradient"
-version = "0.1.0"
-description = "Neural Rival: rivais neurais que aprendem a pilotar jogos de corrida de SNES emulados, vendo só os pixels."
+name = "snes-gym"
+version = "0.2.0"
+description = "Treina redes neurais em jogos de SNES emulados no BizHawk, vendo só os pixels."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
@@ -13,7 +13,6 @@ dependencies = [
 
 [project.optional-dependencies]
 ml = [
-    "sb3-contrib>=2.9.2",
     "stable-baselines3>=2.9.2",
     "torch==2.14.1",
 ]
@@ -27,7 +26,7 @@ url = "https://download.pytorch.org/whl/cu130"
 explicit = true
 
 [project.scripts]
-rainbow-gradient = "rainbow_gradient.cli:main"
+snes-gym = "snes_gym.cli:main"
 
 [dependency-groups]
 dev = [
@@ -40,14 +39,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/rainbow_gradient"]
+packages = ["src/snes_gym"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
 markers = [
   "emulator: precisa de BizHawk e ROM local (fica SKIP/BLOCKED sem eles)",
-  "gpu: precisa de CUDA",
 ]
 
 [tool.ruff]

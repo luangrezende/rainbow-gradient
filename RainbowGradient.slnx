@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/desktop/RainbowGradient.Desktop/RainbowGradient.Desktop.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/desktop/RainbowGradient.Desktop.Tests/RainbowGradient.Desktop.Tests.csproj" />
-  </Folder>
-</Solution>

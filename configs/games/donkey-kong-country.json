@@ -1,0 +1,1006 @@
+{
+  "format": 1,
+  "id": "dkc",
+  "name": "Donkey Kong Country",
+  "rom_sha1": "cd606e77ab2034438e06891cd2d067dad69b4d1a",
+  "notes": "Donkey Kong Country (USA) (Rev 2), core BSNES do BizHawk 2.11.1, Kongo Jungle, Jungle Hijinx com o DK sozinho. Endereços no domínio WRAM achados em 2026-12-02 por dumps da WRAM com o DK andando: x 0x088B u16le cresce segurando direita (121 -> 1237 px), para, cai segurando esquerda, igual a 0x00BE; vira 0 no mapa (0x1A62 tem o mesmo valor na fase mas lixo na transição). lives 0x0575: 5 na largada, 4 no golpe do Gnawty, 3 na segunda morte, antes de voltar ao mapa. bananas 0x0529: 0 -> 3 nas três primeiras bananas, 10 depois de 2400 frames; não zera na morte. partner (antes 0x1276) u8: 0 com um Kong só, 128 logo que o barril DK quebra e o Diddy entra (passos 69 e 65 em duas corridas roteirizadas rolando pela fase), volta a 0 quando o golpe tira um Kong (passo 254); vidas não mudam nesse golpe. kong 0x057F u8: 0 na largada, 8 no passo 107 de uma corrida roteirizada pulando a cada 10 passos, quando o K entra no HUD; fica 8 até a morte. O, N e G conferidos por roteiros a partir de largadas antes de cada letra: O vira 4 (x ~1830), N vira 2 (x ~3280), G soma 1 (x ~3800), com a letra aparecendo no HUD no mesmo passo; K é 8. KONG completo = 15. defeats 0x1E17 u8: sobe 0 -> 1 em cada inimigo derrotado por pulo ou rolada (passos 39 e 109 pulando; 42, 114 e 243 numa corrida rolando; 42, 101, 220 e 231 noutra, onde vai a 2 na segunda derrota seguida) e volta a 0 uns 12 passos depois; não muda quando o inimigo sai da tela (passos 124, 174 e 151), nem no golpe que tira o parceiro ou a vida. O tipo do objeto em 0x11A5 + 2n vai a 0 nos dois casos e não serve. cleared 0x057D u8: 0 na fase inteira; vai a 16 quando o Kong passa uns 180 px à direita do ponto onde a câmera para (x 5120), já à direita da placa EXIT, e o jogo passa a andar sozinho; 17 quando o brilho (0x051A) chega a 0; depois x vira 0 no mapa com as vidas intactas (corrida segurando direita a partir de x 5000). Em três corridas do Rival que pararam antes da caverna ficou 0. O x de 0x088B trava em 5120 enquanto o Kong ainda anda até a caverna; por isso o fim vem de cleared, não de x. animal 0x0E67 u16le: 0 sem animal; diferente de 0 com o DK montado no Rambi (caixa em x ~2880). Conferido em 2026-12-02: 0 em 541 quadros da Ropey Rampage (aleatório) e em 4 tentativas do Rival v8 nela; 0x12B7, usado antes, ligava na Ropey sem animal (falso positivo). Diddy no Rambi e outros animais (Enguarde, Winky, Expresso) ainda não conferidos. bonus 0x0032 u8: 1 só dentro da sala bônus que o Rambi abre na parede (x da câmera vai 3504 -> 0 -> 26880..27648 na sala -> 0 -> 4054 de volta à fase, bananas 3 -> 43); 0 em todas as outras corridas gravadas, inclusive na saída da fase. Por isso x == 0 não é mais falha: acontece na ida e na volta da sala bônus; o salto de x é ignorado pelo max_jump do progresso. cleared bit 0 também liga ao entrar na sala; o fim usa cleared >= 16. Campanha: depois do fim (cleared >= 16) o mapa anda sozinho até a fase seguinte em uns 100 passos; esperar 120, apertar B e esperar 80 deixa o Kong parado no começo de Ropey Rampage (x 5954), conferido a partir do save do instante do fim. Fase 2 começa com cleared 1 e x 5954; a morte volta x a 0 e recomeça a fase sem ir ao mapa. Vidas na largada podem passar de 5 (vida extra), e a vida extra ganha no meio da tentativa esconde a morte seguinte de lives < lives_start (conferido em 2026-12-02 na Coral Capers: vida extra, morte, volta ao mapa e a fase recomeça com as vidas iguais às da largada); por isso a morte é lives < lives_prev. y 0x1AF3 u16le: altura do Kong no mundo, menor é mais alto; conferido em 2026-12-02 parado e nadando na Coral (afunda 10729, sobe a 10689 com B tocado, volta a 10729), pulando no Jungle Hijinx (337 -> 281 -> 337) e em corridas do modelo na Coral, Jungle Hijinx e Ropey sem saltos acima de 53 por passo; vai a 0 na tela preta da volta ao mapa. partner 0x0579 u8 (bit 0): 0 com um Kong, 1 com os dois (às vezes 9); conferido em 2026-12-02 na Coral Capers (barril DK debaixo d'água em x ~365: 0 -> 1 ao quebrar, volta a 0 quando o golpe tira o DK, em 4 corridas) e em terra (Jungle Hijinx com e sem parceiro, Reptile Rumble); 0x1276, usado antes, fica 0 debaixo d'água com os dois Kongs e cai a 0 nas trocas de tela e na sala bônus. vx 0x0E8B s16le: velocidade horizontal do Kong da frente, em 1/256 px por quadro; conferido em 2026-12-02: DK em terra vai a 512 correndo e a -512 para a esquerda, cai a 0 parando (Jungle Hijinx, Reptile Rumble); empurrando a borda esquerda da Jungle Hijinx fica -512 com x parado em 0; Diddy nadando na Coral fica 512 em nado livre e 16..60 encostado na coluna de coral do x 1792 com x parado, 0 parado. x parado com vx diferente de 0 é o Kong empurrando parede (pena Encostado); só os últimos quadros de uma freada em terra também caem nisso. Tabelas de objetos (WRAM, u16le, 2 bytes por slot n): x 0x0B19 + 2n, y 0x0BC1 + 2n (cresce para cima), tipo 0x0D45 + 2n; slot 1 = DK, slot 2 = Diddy. Conferido em 2026-12-02: na Coral o Diddy do slot 2 fica no x da tela 128 = x do objeto 1916 menos 0x088B 1788 (0x088B é a câmera, que segue o Kong), o barril DK é tipo 38 no x da tela 86 e o peixe tipo 85 no x 219, iguais ao quadro; tipo 23 é a faísca do impacto. Inimigos pelo objeto mais perto do Kong no passo antes da faísca, em 120 tentativas do modelo nas 4 fases, com quadro marcado: 87 bicho roxo da Coral (13), 5 Kritter (34, três fases), 77 Gnawty, 41 Slippa (12), 6 gorila (14), 47 da Ropey (18); 9 (Rambi), 38 (barril DK) e caixas também soltam faísca e ficam de fora. Encostado: com Esquerda ou Direita segurada e nenhum dos dois Kongs mudando o x do objeto, 100% dos passos presos no coral (Coral) contam; velocidade não serve na água (vx 0 travado, vy -320 nadando livre), nem B sem subir para teto (0 a 33% no teto, 8 a 19% em terra).",
+  "speed_percent": 3200,
+  "action_repeat": 4,
+  "max_steps": 3000,
+  "viewport": [
+    0,
+    0,
+    1,
+    1
+  ],
+  "perception": {
+    "width": 96,
+    "height": 84,
+    "grayscale": false,
+    "stack": 8
+  },
+  "actions": [
+    {
+      "name": "nada",
+      "buttons": []
+    },
+    {
+      "name": "direita",
+      "buttons": [
+        "Right"
+      ]
+    },
+    {
+      "name": "correr",
+      "buttons": [
+        "Right",
+        "Y"
+      ]
+    },
+    {
+      "name": "pular para frente",
+      "buttons": [
+        "Right",
+        "B"
+      ]
+    },
+    {
+      "name": "correr pulando",
+      "buttons": [
+        "Right",
+        "Y",
+        "B"
+      ]
+    },
+    {
+      "name": "esquerda",
+      "buttons": [
+        "Left"
+      ]
+    },
+    {
+      "name": "pular para trás",
+      "buttons": [
+        "Left",
+        "B"
+      ]
+    },
+    {
+      "name": "pular",
+      "buttons": [
+        "B"
+      ]
+    },
+    {
+      "name": "rolar",
+      "buttons": [
+        "Y"
+      ]
+    },
+    {
+      "name": "abaixar",
+      "buttons": [
+        "Down"
+      ]
+    },
+    {
+      "name": "subir",
+      "buttons": [
+        "Up"
+      ]
+    },
+    {
+      "name": "mergulhar para frente",
+      "buttons": [
+        "Right",
+        "Down"
+      ]
+    },
+    {
+      "name": "mergulhar para trás",
+      "buttons": [
+        "Left",
+        "Down"
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "name": "x",
+      "address": "0x088B",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "lives",
+      "address": "0x0575",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "bananas",
+      "address": "0x0529",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "partner",
+      "address": "0x0579",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "kong",
+      "address": "0x057F",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "defeats",
+      "address": "0x1E17",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "cleared",
+      "address": "0x057D",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "animal",
+      "address": "0x0E67",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "bonus",
+      "address": "0x0032",
+      "kind": "u8",
+      "domain": "WRAM"
+    },
+    {
+      "name": "y",
+      "address": "0x1AF3",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "vx",
+      "address": "0x0E8B",
+      "kind": "s16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "k1x",
+      "address": "0xb1b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "k1y",
+      "address": "0xbc3",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "k2x",
+      "address": "0xb1d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "k2y",
+      "address": "0xbc5",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o3x",
+      "address": "0xb1f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o3y",
+      "address": "0xbc7",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o3t",
+      "address": "0xd4b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o4x",
+      "address": "0xb21",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o4y",
+      "address": "0xbc9",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o4t",
+      "address": "0xd4d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o5x",
+      "address": "0xb23",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o5y",
+      "address": "0xbcb",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o5t",
+      "address": "0xd4f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o6x",
+      "address": "0xb25",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o6y",
+      "address": "0xbcd",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o6t",
+      "address": "0xd51",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o7x",
+      "address": "0xb27",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o7y",
+      "address": "0xbcf",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o7t",
+      "address": "0xd53",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o8x",
+      "address": "0xb29",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o8y",
+      "address": "0xbd1",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o8t",
+      "address": "0xd55",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o9x",
+      "address": "0xb2b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o9y",
+      "address": "0xbd3",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o9t",
+      "address": "0xd57",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o10x",
+      "address": "0xb2d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o10y",
+      "address": "0xbd5",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o10t",
+      "address": "0xd59",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o11x",
+      "address": "0xb2f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o11y",
+      "address": "0xbd7",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o11t",
+      "address": "0xd5b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o12x",
+      "address": "0xb31",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o12y",
+      "address": "0xbd9",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o12t",
+      "address": "0xd5d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o13x",
+      "address": "0xb33",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o13y",
+      "address": "0xbdb",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o13t",
+      "address": "0xd5f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o14x",
+      "address": "0xb35",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o14y",
+      "address": "0xbdd",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o14t",
+      "address": "0xd61",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o15x",
+      "address": "0xb37",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o15y",
+      "address": "0xbdf",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o15t",
+      "address": "0xd63",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o16x",
+      "address": "0xb39",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o16y",
+      "address": "0xbe1",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o16t",
+      "address": "0xd65",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o17x",
+      "address": "0xb3b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o17y",
+      "address": "0xbe3",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o17t",
+      "address": "0xd67",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o18x",
+      "address": "0xb3d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o18y",
+      "address": "0xbe5",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o18t",
+      "address": "0xd69",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o19x",
+      "address": "0xb3f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o19y",
+      "address": "0xbe7",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o19t",
+      "address": "0xd6b",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o20x",
+      "address": "0xb41",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o20y",
+      "address": "0xbe9",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o20t",
+      "address": "0xd6d",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o21x",
+      "address": "0xb43",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o21y",
+      "address": "0xbeb",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o21t",
+      "address": "0xd6f",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o22x",
+      "address": "0xb45",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o22y",
+      "address": "0xbed",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o22t",
+      "address": "0xd71",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o23x",
+      "address": "0xb47",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o23y",
+      "address": "0xbef",
+      "kind": "u16le",
+      "domain": "WRAM"
+    },
+    {
+      "name": "o23t",
+      "address": "0xd73",
+      "kind": "u16le",
+      "domain": "WRAM"
+    }
+  ],
+  "progress": {
+    "value": "x",
+    "label": "pixels",
+    "max_jump": 64,
+    "stuck_steps": 100
+  },
+  "rewards": [
+    {
+      "id": "progress",
+      "label": "Avanço",
+      "kind": "progress",
+      "weight": 0.1
+    },
+    {
+      "id": "milestone",
+      "label": "Marco (500 px)",
+      "kind": "milestone",
+      "every": 500,
+      "weight": 5
+    },
+    {
+      "id": "climb",
+      "label": "Subida",
+      "kind": "record",
+      "value": "-y",
+      "when": "y > 0",
+      "weight": 0.05
+    },
+    {
+      "id": "explore",
+      "label": "Exploração",
+      "kind": "visit",
+      "at": [
+        "x",
+        "y"
+      ],
+      "every": 64,
+      "when": "x >= x_start + progress - 400",
+      "weight": 2
+    },
+    {
+      "id": "explore_back",
+      "label": "Voltar e achar",
+      "kind": "visit",
+      "at": [
+        "x",
+        "y"
+      ],
+      "every": 64,
+      "when": "x < x_start + progress - 64 and x >= x_start + progress - 800",
+      "weight": 4
+    },
+    {
+      "id": "novelty",
+      "label": "Novidade",
+      "kind": "visit",
+      "at": [
+        "x",
+        "y"
+      ],
+      "every": 64,
+      "shared": true,
+      "weight": 90
+    },
+    {
+      "id": "time",
+      "label": "Tempo",
+      "kind": "step",
+      "weight": -0.01
+    },
+    {
+      "id": "stall",
+      "label": "Parado",
+      "kind": "stall",
+      "steps": 50,
+      "weight": -0.9
+    },
+    {
+      "id": "wall",
+      "label": "Encostado",
+      "kind": "step",
+      "when": "(pressed_Right or pressed_Left) and k1x == k1x_prev and k2x == k2x_prev",
+      "weight": -0.75
+    },
+    {
+      "id": "enemy_near",
+      "label": "Perto de inimigo",
+      "kind": "step",
+      "value": "max((max(0, 64 - min((max(abs(o3x - k1x), abs(o3y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o3x - k2x), abs(o3y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o3t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o4x - k1x), abs(o4y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o4x - k2x), abs(o4y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o4t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o5x - k1x), abs(o5y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o5x - k2x), abs(o5y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o5t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o6x - k1x), abs(o6y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o6x - k2x), abs(o6y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o6t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o7x - k1x), abs(o7y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o7x - k2x), abs(o7y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o7t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o8x - k1x), abs(o8y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o8x - k2x), abs(o8y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o8t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o9x - k1x), abs(o9y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o9x - k2x), abs(o9y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o9t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o10x - k1x), abs(o10y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o10x - k2x), abs(o10y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o10t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o11x - k1x), abs(o11y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o11x - k2x), abs(o11y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o11t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o12x - k1x), abs(o12y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o12x - k2x), abs(o12y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o12t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o13x - k1x), abs(o13y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o13x - k2x), abs(o13y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o13t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o14x - k1x), abs(o14y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o14x - k2x), abs(o14y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o14t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o15x - k1x), abs(o15y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o15x - k2x), abs(o15y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o15t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o16x - k1x), abs(o16y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o16x - k2x), abs(o16y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o16t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o17x - k1x), abs(o17y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o17x - k2x), abs(o17y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o17t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o18x - k1x), abs(o18y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o18x - k2x), abs(o18y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o18t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o19x - k1x), abs(o19y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o19x - k2x), abs(o19y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o19t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o20x - k1x), abs(o20y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o20x - k2x), abs(o20y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o20t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o21x - k1x), abs(o21y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o21x - k2x), abs(o21y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o21t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o22x - k1x), abs(o22y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o22x - k2x), abs(o22y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o22t in (5, 6, 41, 47, 77, 85, 87) else 0), (max(0, 64 - min((max(abs(o23x - k1x), abs(o23y - k1y)) if x <= k1x <= x + 256 else 999), (max(abs(o23x - k2x), abs(o23y - k2y)) if x <= k2x <= x + 256 else 999))) / 64 if o23t in (5, 6, 41, 47, 77, 85, 87) else 0))",
+      "weight": -1.0
+    },
+    {
+      "id": "bananas",
+      "label": "Bananas",
+      "kind": "delta",
+      "value": "bananas",
+      "clip": "gain",
+      "weight": 8
+    },
+    {
+      "id": "letter",
+      "label": "Letra KONG",
+      "kind": "delta",
+      "value": "(kong & 1) + (kong >> 1 & 1) + (kong >> 2 & 1) + (kong >> 3 & 1)",
+      "clip": "gain",
+      "weight": 30
+    },
+    {
+      "id": "kong_full",
+      "label": "Palavra KONG",
+      "kind": "delta",
+      "value": "1 if kong == 15 else 0",
+      "clip": "gain",
+      "weight": 80
+    },
+    {
+      "id": "defeat",
+      "label": "Inimigos",
+      "kind": "delta",
+      "value": "defeats",
+      "clip": "gain",
+      "weight": 3
+    },
+    {
+      "id": "oneup",
+      "label": "Vida extra",
+      "kind": "delta",
+      "value": "lives",
+      "clip": "gain",
+      "weight": 5
+    },
+    {
+      "id": "kong_in",
+      "label": "Pega Kong",
+      "kind": "delta",
+      "value": "partner & 1",
+      "clip": "gain",
+      "weight": 40
+    },
+    {
+      "id": "kong_out",
+      "label": "Perde Kong",
+      "kind": "delta",
+      "value": "1 - (partner & 1)",
+      "clip": "gain",
+      "weight": -70,
+      "repeat": {
+        "at": [
+          "x",
+          "y"
+        ],
+        "radius": 64,
+        "add": 0.25,
+        "max": 1.0,
+        "window": 200
+      }
+    },
+    {
+      "id": "alone",
+      "label": "Sozinha",
+      "kind": "step",
+      "when": "(partner & 1) == 0",
+      "weight": -0.1
+    },
+    {
+      "id": "animal",
+      "label": "Pega animal",
+      "kind": "delta",
+      "value": "1 if animal > 0 else 0",
+      "clip": "gain",
+      "weight": 80
+    },
+    {
+      "id": "bonus",
+      "label": "Sala bônus",
+      "kind": "delta",
+      "value": "1 if bonus > 0 else 0",
+      "clip": "gain",
+      "weight": 80
+    },
+    {
+      "id": "death",
+      "label": "Morte",
+      "kind": "end",
+      "outcome": "failed",
+      "weight": -60,
+      "repeat": {
+        "at": [
+          "x",
+          "y"
+        ],
+        "radius": 64,
+        "add": 0.25,
+        "max": 0.5,
+        "window": 200
+      }
+    },
+    {
+      "id": "timeout",
+      "label": "Tempo esgotado",
+      "kind": "end",
+      "outcome": "timeout",
+      "weight": -90
+    },
+    {
+      "id": "finish",
+      "label": "Fim da fase",
+      "kind": "end",
+      "outcome": "finished",
+      "weight": 100
+    },
+    {
+      "id": "finish_partner",
+      "label": "Fim em dupla",
+      "kind": "end",
+      "outcome": "finished",
+      "value": "partner & 1",
+      "weight": 30
+    },
+    {
+      "id": "finish_fast",
+      "label": "Fim rápido",
+      "kind": "end",
+      "outcome": "finished",
+      "value": "max(0, 1 - steps / 900)",
+      "weight": 60
+    }
+  ],
+  "end": [
+    {
+      "when": "lives < lives_prev",
+      "outcome": "failed"
+    },
+    {
+      "when": "cleared >= 16",
+      "outcome": "finished"
+    }
+  ],
+  "start_states": [
+    "dkc-jungle-hijinx.State"
+  ],
+  "evaluation": {
+    "episodes": 5,
+    "max_steps": 3000
+  },
+  "live": {
+    "min_progress": 2000
+  },
+  "campaign": {
+    "levels": [
+      {
+        "name": "Jungle Hijinx",
+        "states": [
+          "dkc-jungle-hijinx.State",
+          "dkc-jungle-hijinx-meio.State",
+          "dkc-jungle-hijinx-fim.State"
+        ]
+      },
+      {
+        "name": "Ropey Rampage",
+        "states": [
+          "dkc-ropey-rampage.State"
+        ]
+      },
+      {
+        "name": "Reptile Rumble",
+        "states": [
+          "dkc-reptile-rumble.State"
+        ],
+        "enter": [
+          {
+            "buttons": [],
+            "steps": 120
+          },
+          {
+            "buttons": [
+              "Down"
+            ],
+            "steps": 25
+          },
+          {
+            "buttons": [],
+            "steps": 60
+          },
+          {
+            "buttons": [
+              "B"
+            ],
+            "steps": 3
+          },
+          {
+            "buttons": [],
+            "steps": 120
+          }
+        ]
+      },
+      {
+        "name": "Coral Capers",
+        "states": [
+          "dkc-coral-capers.State"
+        ]
+      },
+      {
+        "name": "Barrel Cannon Canyon",
+        "states": [
+          "dkc-barrel-cannon-canyon.State"
+        ]
+      }
+    ],
+    "checkpoint_every": 400,
+    "between": [
+      {
+        "buttons": [],
+        "steps": 120
+      },
+      {
+        "buttons": [
+          "B"
+        ],
+        "steps": 3
+      },
+      {
+        "buttons": [],
+        "steps": 80
+      }
+    ],
+    "enter_check": [
+      {
+        "buttons": [
+          "Right"
+        ],
+        "steps": 60
+      }
+    ],
+    "start_share": 0.35,
+    "ahead_share": 0.25,
+    "review_share": 0.25,
+    "advance": "reached",
+    "measured_since": "2026-12-02T18:37",
+    "checkpoint_climb": "climb",
+    "checkpoint_climb_every": 250,
+    "focus_share": 0.5,
+    "focus_count": 4,
+    "event_terms": [
+      "kong_in",
+      "animal",
+      "bonus"
+    ],
+    "event_share": 0.35,
+    "event_lead": 45,
+    "roles": [
+      "archive",
+      "archive",
+      "explorador",
+      "insistente",
+      "archive",
+      "archive",
+      "explorador",
+      "insistente",
+      "review",
+      "review",
+      "review",
+      "review"
+    ],
+    "death_share": 0.4,
+    "death_gap": 400,
+    "archive_term": "novelty",
+    "archive_variants": 3,
+    "archive_back": 800
+  },
+  "personas": [
+    {
+      "id": "coletor",
+      "label": "Coletor",
+      "color": "#f2c230",
+      "role": "found",
+      "weights": {
+        "bananas": 2,
+        "letter": 2,
+        "kong_full": 1.5,
+        "oneup": 2,
+        "bonus": 1.5,
+        "kong_in": 1.5
+      }
+    },
+    {
+      "id": "cacador",
+      "label": "Caçador",
+      "color": "#ff5a64",
+      "role": "mix",
+      "weights": {
+        "defeat": 4,
+        "enemy_near": 0
+      }
+    },
+    {
+      "id": "apressado",
+      "label": "Apressado",
+      "color": "#4cc9f0",
+      "role": "start",
+      "weights": {
+        "time": 3,
+        "progress": 2,
+        "finish_fast": 2,
+        "milestone": 1.5
+      }
+    },
+    {
+      "id": "explorador",
+      "label": "Explorador",
+      "color": "#3fcf7e",
+      "role": "explore",
+      "weights": {
+        "novelty": 2,
+        "explore": 1.5,
+        "explore_back": 2
+      }
+    },
+    {
+      "id": "insistente",
+      "label": "Insistente",
+      "color": "#b48cff",
+      "role": "archive",
+      "weights": {
+        "novelty": 1.5,
+        "explore_back": 1.5
+      }
+    }
+  ]
+}

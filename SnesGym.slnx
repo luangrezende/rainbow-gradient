@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/desktop/SnesGym.Desktop/SnesGym.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/desktop/SnesGym.Desktop.Tests/SnesGym.Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

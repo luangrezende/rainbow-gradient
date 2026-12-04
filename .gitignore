@@ -43,3 +43,4 @@ SaveRAM/
 *.pt
 *.sqlite
 *.log
+.claude/settings.json.bak-*

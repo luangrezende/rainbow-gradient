@@ -1,89 +1,229 @@
-"""Contrato Gymnasium com emulador falso (infraestrutura; não prova nada sobre o MK64 real)."""
+"""Contrato Gymnasium com emulador falso (infraestrutura; não prova nada sobre um jogo real)."""
+
+import json
+import os
 
 import numpy as np
-import pytest
 from gymnasium.utils.env_checker import check_env
 
-from rainbow_gradient.core.contracts import Frame
-from rainbow_gradient.games.mk64.adapter import MarioKart64
-from rainbow_gradient.games.race_env import EnvConfig, RaceEnv
-from rainbow_gradient.learning.reward import OracleConfig, RaceSignals
-from rainbow_gradient.perception.pipeline import PerceptionConfig
+from snes_gym import game as g
+from snes_gym.bridge.link import Frame
+from snes_gym.env import GameEnv
+
+from .conftest import make_raw
 
 
 class FakeLink:
-    """Pista circular: acelerar avança 0.004 por frame; sem A o kart para."""
+    """Fase reta: segurar Right anda 2 pixels por frame; a vida cai quando x passa de 300."""
 
     def __init__(self):
-        self.pos, self.frame, self.commands = 0.0, 0, []
+        self.x, self.frame, self.pressed, self.loaded = 0, 0, [], []
 
     def _frame(self):
-        px = np.full((240, 320, 3), int(self.pos * 255), np.uint8)
-        return Frame(px, self.frame, self.frame, False, 0)
+        return Frame(np.full((224, 256, 3), self.x % 256, np.uint8), self.frame, False)
 
     def load_state(self, path):
-        self.pos, self.frame = 0.0, 0
+        self.loaded.append(path)
+        self.x, self.frame = 0, 0
         return self._frame()
 
-    def step(self, command, repeat=1):
-        self.commands.append(command)
+    def step(self, buttons, repeat=1):
+        self.pressed.append(sorted(b for b, on in buttons.items() if on))
         for _ in range(repeat):
             self.frame += 1
-            if command.buttons.get("A"):
-                self.pos = (self.pos + 0.004) % 1.0
-        return self._frame(), None
+            if buttons.get("Right"):
+                self.x += 2
+        return self._frame()
 
-    def read_memory(self, domain, address, kind):
-        raise AssertionError("o ambiente não deve ler memória direto")
-
-
-class FakeProgress:
-    def read(self, link):
-        return RaceSignals(link.pos)
+    def read_memory(self, fields):
+        return [float(self.x), 3.0 if self.x <= 300 else 0.0][: len(fields)]
 
 
-def _env(**kw):
-    cfg = EnvConfig(
-        start_states=["fixture.state"],
-        perception=PerceptionConfig(stack=2),
-        oracle=OracleConfig(laps_to_finish=1),
-        **kw,
+def _game(tmp_path, **overrides):
+    raw = make_raw(
+        perception={"width": 32, "height": 28, "stack": 2},
+        rewards=[{"id": "p", "kind": "progress", "weight": 1}, {"id": "t", "kind": "step", "weight": -0.1}],
+        end=[{"when": "lives == 0", "outcome": "failed"}],
+        **overrides,
     )
-    return RaceEnv(FakeLink(), FakeProgress(), MarioKart64(), cfg)
+    path = tmp_path / "game.json"
+    g.write_json_atomic(path, raw)
+    return g.load(path)
 
 
-def test_passes_gymnasium_env_checker():
-    check_env(_env(max_steps=50), skip_render_check=True)
+def test_env_follows_the_gymnasium_contract(tmp_path):
+    env = GameEnv(FakeLink(), _game(tmp_path), max_steps=50)
+    check_env(env, skip_render_check=True)
 
 
-def test_accelerating_policy_finishes_and_idle_policy_does_not():
-    env = _env(max_steps=400)
-    accel = next(i for i, a in enumerate(env.game.actions) if a.throttle.value == "accel" and a.steer == 0)
-    coast = next(i for i, a in enumerate(env.game.actions) if a.throttle.value == "coast" and a.steer == 0)
-    env.reset(seed=1)
-    ret, terminated = 0.0, False
-    while not terminated:
-        _, r, terminated, truncated, info = env.step(accel)
-        ret += r
-        assert not truncated
-    assert info["outcome"] == "finished" and info["laps"] == 1
-    env.reset(seed=1)
-    idle = 0.0
-    for _ in range(50):
-        _, r, _, _, _ = env.step(coast)
-        idle += r
-    assert ret > 0 > idle
+def test_actions_press_the_real_buttons_and_pay_progress(tmp_path):
+    link = FakeLink()
+    env = GameEnv(link, _game(tmp_path, action_repeat=4))
+    obs, info = env.reset(seed=0)
+    assert obs.shape == (2, 28, 32) and info["start"] == "a"
+    assert link.loaded[-1].endswith(os.path.join("states", "a.State"))
+    _, reward, terminated, truncated, info = env.step(1)
+    assert link.pressed[-1] == ["Right"]
+    assert info["reward_terms"] == {"p": 8.0, "t": -0.1}
+    assert reward == 7.9 and info["signals"] == {"x": 8.0, "lives": 3.0}
+    assert not terminated and not truncated
 
 
-def test_observation_carries_only_pixels_and_commands_target_own_port():
-    env = _env(player=2)
+class WallLink(FakeLink):
+    """Parede em x 8: segurar Right encosta e para."""
+
+    def step(self, buttons, repeat=1):
+        frame = super().step(buttons, repeat)
+        self.x = min(self.x, 8)
+        return frame
+
+
+def test_rules_see_the_held_buttons_so_pushing_without_moving_can_be_penalized(tmp_path):
+    raw = make_raw(
+        perception={"width": 32, "height": 28, "stack": 2},
+        action_repeat=4,
+        rewards=[{"id": "wall", "kind": "step", "when": "pressed_Right and x == x_prev", "weight": -1}],
+    )
+    path = tmp_path / "game.json"
+    g.write_json_atomic(path, raw)
+    env = GameEnv(WallLink(), g.load(path))
+    env.reset(seed=0)
+    assert env.step(1)[4]["reward_terms"] == {}
+    assert env.step(1)[4]["reward_terms"] == {"wall": -1.0}
+    assert env.step(0)[4]["reward_terms"] == {}
+    assert "pressed_Right" not in env.step(1)[4]["signals"]
+
+
+def test_end_rule_terminates_and_max_steps_truncates(tmp_path):
+    env = GameEnv(FakeLink(), _game(tmp_path), max_steps=1000)
+    env.reset(seed=0)
+    done, info = False, {}
+    while not done:
+        _, _, terminated, truncated, info = env.step(1)
+        done = terminated or truncated
+    assert terminated and info["outcome"] == "failed"
+
+    env = GameEnv(FakeLink(), _game(tmp_path), max_steps=3)
+    env.reset(seed=0)
+    for _ in range(3):
+        _, _, terminated, truncated, info = env.step(0)
+    assert truncated and not terminated and info["outcome"] == "truncated"
+
+
+def test_weights_changed_in_the_file_apply_while_running(tmp_path):
+    game = _game(tmp_path)
+    env = GameEnv(FakeLink(), game)
+    live = env.watch_definition(game.path)
+    live.interval_s = 0
+    env.reset(seed=0)
+    assert env.step(1)[4]["reward_terms"]["p"] == 8.0
+    raw = json.loads(game.path.read_text(encoding="utf-8"))
+    raw["rewards"][0]["weight"] = 10
+    raw["rewards"][1]["enabled"] = False
+    g.write_json_atomic(game.path, raw)
+    os.utime(game.path, (1, 1))
+    assert env.step(1)[4]["reward_terms"] == {"p": 80.0}
+    assert live.revision == 1 and live.error is None
+
+
+def test_term_on_a_signal_added_while_running_pays_from_the_next_step(tmp_path):
+    game = _game(tmp_path)
+    env = GameEnv(FakeLink(), game)
+    live = env.watch_definition(game.path)
+    live.interval_s = 0
+    env.reset(seed=0)
+    env.step(1)
+    raw = json.loads(game.path.read_text(encoding="utf-8"))
+    raw["signals"].append({"name": "double", "expr": "x * 2"})
+    raw["rewards"].append({"id": "d", "kind": "delta", "value": "double", "weight": 1})
+    g.write_json_atomic(game.path, raw)
+    os.utime(game.path, (3, 3))
+    env.step(1)
+    assert env.step(1)[4]["reward_terms"]["d"] == 16.0
+    assert live.revision == 1 and live.error is None
+
+
+def test_campaign_changed_in_the_file_applies_while_running(tmp_path):
+    game = _game(tmp_path, campaign={"levels": [{"states": ["a.State"]}, {"states": ["b.State"]}]})
+    env = GameEnv(FakeLink(), game)
+    live = env.watch_definition(game.path)
+    live.interval_s = 0
+    env.reset(seed=0)
+    raw = json.loads(game.path.read_text(encoding="utf-8"))
+    raw["campaign"]["levels"][1]["enter"] = [{"buttons": ["Down"], "steps": 5}]
+    raw["campaign"]["enter_check"] = [{"buttons": ["Right"], "steps": 2}]
+    g.write_json_atomic(game.path, raw)
+    os.utime(game.path, (4, 4))
+    env.step(1)
+    assert game.campaign.levels[1].enter == (g.Press(("Down",), 5),)
+    assert game.campaign.enter_check == (g.Press(("Right",), 2),)
+
+
+def test_broken_definition_keeps_the_previous_rewards(tmp_path):
+    game = _game(tmp_path)
+    env = GameEnv(FakeLink(), game)
+    live = env.watch_definition(game.path)
+    live.interval_s = 0
+    env.reset(seed=0)
+    game.path.write_text('{"id": "test", "rewards": [{"id": "x", "kind": "nope"}]}', encoding="utf-8")
+    os.utime(game.path, (2, 2))
+    assert env.step(1)[4]["reward_terms"]["p"] == 8.0
+    assert live.error is not None and live.revision == 0
+
+
+def test_live_sees_every_frame_and_the_ai_decides_the_same(tmp_path):
+    game = _game(tmp_path, action_repeat=4)
+    plain, framed = GameEnv(FakeLink(), game), GameEnv(FakeLink(), game)
+    shown = []
+    framed.on_frame = lambda frame: shown.append(frame.emu_frame)
+    plain.reset(seed=0)
+    framed.reset(seed=0)
+    right = 1
+    obs_plain, reward_plain, *_ = plain.step(right)
+    obs_framed, reward_framed, *_ = framed.step(right)
+    assert shown == [1, 2, 3, 4]
+    assert np.array_equal(obs_plain, obs_framed) and reward_plain == reward_framed
+
+
+class Patient:
+    patient = True
+
+    def __call__(self):
+        return ["a.State"]
+
+
+def test_explorer_attempt_is_not_cut_for_standing_still(tmp_path):
+    game = _game(tmp_path, progress={"value": "x", "label": "pixels", "max_jump": 50, "stuck_steps": 3})
+    env = GameEnv(FakeLink(), game, max_steps=50)
+    env.reset(seed=0)
+    assert any(env.step(0)[2:4] != (False, False) for _ in range(5))
+    env.pool_fn = Patient()
+    env.reset(seed=0)
+    assert all(env.step(0)[2:4] == (False, False) for _ in range(10))
+
+
+class Wearing:
+    patient = False
+
+    def __init__(self, persona):
+        self.persona_now = persona
+
+    def __call__(self):
+        return ["a.State"]
+
+
+def test_persona_lights_its_plane_and_weighs_its_rewards_only_in_its_own_attempts(tmp_path):
+    game = _game(
+        tmp_path,
+        personas=[{"id": "veloz", "weights": {"p": 5}}, {"id": "calmo"}],
+        campaign={"roles": ["veloz"]},
+    )
+    env = GameEnv(FakeLink(), game, max_steps=50)
+    frames = game.perception.shape[0]
     obs, _ = env.reset(seed=0)
-    assert isinstance(obs, np.ndarray) and obs.shape == (2, 72, 96)
-    _, _, _, _, info = env.step(0)
-    assert env.link.commands[-1].player == 2
-    assert "reward_terms" in info
-
-
-def test_requires_start_state():
-    with pytest.raises(ValueError):
-        RaceEnv(FakeLink(), FakeProgress(), MarioKart64(), EnvConfig())
+    assert obs.shape == game.obs_shape and not obs[frames:].any()
+    plain = env.step(1)[1]
+    env.pool_fn = Wearing(game.personas[0])
+    obs, _ = env.reset(seed=0)
+    assert obs[frames].min() == 255 and not obs[frames + 1].any()
+    assert env.step(1)[1] > plain

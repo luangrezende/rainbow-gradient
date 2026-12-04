@@ -1,0 +1,412 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SnesGym.Desktop.ViewModels"
+             xmlns:views="using:SnesGym.Desktop.Views"
+             x:Class="SnesGym.Desktop.Views.EditorView"
+             x:DataType="vm:EditorViewModel"
+             x:Name="Root">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="32,24,32,16">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="title" Text="{Binding Name}" IsVisible="{Binding HasGame}" />
+        <TextBlock Classes="title" Text="Configurar" IsVisible="{Binding !HasGame}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding HasGame}">
+        <Button Classes="btn" Command="{Binding StartPreviewCommand}" IsVisible="{Binding !PreviewRunning}"
+                IsEnabled="{Binding CanStartPreview}" AutomationProperties.Name="Abrir a prévia no EmuHawk"
+                ToolTip.Tip="Você joga no EmuHawk (controle 1) e vê o que a rede veria e a RAM ao vivo">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource PlayIcon}" />
+            <TextBlock Text="Abrir prévia" />
+          </StackPanel>
+        </Button>
+        <Button Classes="btn" Command="{Binding StopPreviewCommand}" IsVisible="{Binding PreviewRunning}"
+                AutomationProperties.Name="Fechar a prévia">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource StopIcon}" />
+            <TextBlock Text="Fechar prévia" />
+          </StackPanel>
+        </Button>
+        <Button Classes="btn quiet" Command="{Binding ReloadCommand}" AutomationProperties.Name="Descartar e reler do arquivo"
+                ToolTip.Tip="Descarta o que não foi salvo">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource SyncIcon}" />
+            <TextBlock Text="Reler" />
+          </StackPanel>
+        </Button>
+        <Button Classes="btn primary" Command="{Binding SaveCommand}" HotKey="Ctrl+S" AutomationProperties.Name="Salvar e aplicar">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource SaveIcon}" />
+            <TextBlock Text="Salvar" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Spacing="8" Margin="0,12,0,0">
+      <Border Classes="alert error" IsVisible="{Binding HasError}">
+        <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="alert info" IsVisible="{Binding HasStatus}">
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+      </Border>
+      <TextBlock Classes="muted" Text="Escolha ou crie um jogo em Jogos." IsVisible="{Binding !HasGame}" />
+    </StackPanel>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0" IsVisible="{Binding HasGame}">
+      <TabControl Padding="0,16,0,0">
+        <TabItem Header="Geral">
+          <ScrollViewer>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="760" />
+                <ColumnDefinition Width="0.001*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Spacing="28" Margin="0,0,16,16">
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="section" Text="Jogo" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="colhead" Text="Nome" />
+                    <TextBox Text="{Binding Name}" AutomationProperties.Name="Nome" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="colhead" Text="ROM" />
+                    <TextBox Text="{Binding Rom}" AutomationProperties.Name="ROM" />
+                  </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="section" Text="Treino" />
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="colhead" Text="Velocidade do emulador (%)" />
+                      <NumericUpDown Value="{Binding SpeedPercent}" Minimum="100" Maximum="6400" Increment="100" FormatString="0"
+                                     HorizontalAlignment="Stretch" AutomationProperties.Name="Velocidade do emulador no treino" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4" ToolTip.Tip="Quantos quadros a mesma ação fica apertada">
+                      <TextBlock Classes="colhead" Text="Quadros por decisão" />
+                      <NumericUpDown Value="{Binding ActionRepeat}" Minimum="1" Maximum="30" FormatString="0"
+                                     HorizontalAlignment="Stretch" AutomationProperties.Name="Quadros por decisão" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                      <TextBlock Classes="colhead" Text="Passos por episódio" />
+                      <NumericUpDown Value="{Binding MaxSteps}" Minimum="50" Maximum="100000" Increment="100" FormatString="0"
+                                     HorizontalAlignment="Stretch" AutomationProperties.Name="Passos por episódio" />
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="section" Text="Live" />
+                  <Grid ColumnDefinitions="*,2*" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="colhead" Text="Progresso mínimo do Rival" />
+                      <NumericUpDown Value="{Binding LiveMinProgress}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0"
+                                     HorizontalAlignment="Stretch" AutomationProperties.Name="Progresso mínimo do Rival para a live" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="muted caption" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                               Text="A live abre quando o Rival chega a esse progresso na avaliação ou termina a largada. Zero: qualquer Rival." />
+                  </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="section" Text="Notas" />
+                  <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxHeight="260"
+                           AutomationProperties.Name="Notas e procedência dos endereços" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Ações">
+          <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,16,16">
+              <TextBlock Classes="muted" Text="Cada ação é uma combinação de botões que a rede pode escolher." />
+              <ItemsControl ItemsSource="{Binding Actions}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ActionItem">
+                    <Border Classes="row" Padding="0,10">
+                      <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="16">
+                        <TextBox Text="{Binding Name}" AutomationProperties.Name="Nome da ação" VerticalAlignment="Center" />
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Buttons}" VerticalAlignment="Center">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ButtonToggle">
+                              <ToggleButton Classes="snes" Content="{Binding Name}" IsChecked="{Binding On}" Margin="0,2,6,2" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Grid.Column="2" Classes="icononly" AutomationProperties.Name="Remover ação"
+                                Command="{Binding #Root.((vm:EditorViewModel)DataContext).RemoveActionCommand}" CommandParameter="{Binding}">
+                          <Path Classes="icon" Data="{StaticResource RemoveIcon}" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="btn" Command="{Binding AddActionCommand}">
+                <StackPanel>
+                  <Path Classes="icon" Data="{StaticResource AddIcon}" />
+                  <TextBlock Text="Adicionar ação" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Visão">
+          <ScrollViewer>
+            <StackPanel Spacing="28" Margin="0,0,16,16" HorizontalAlignment="Left">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="Recorte da tela" />
+                  <TextBlock Classes="muted caption" Text="Frações de 0 a 1 da tela do jogo. Só esse recorte chega à rede." />
+                </StackPanel>
+                <Grid ColumnDefinitions="140,140,140,140" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="colhead" Text="Esquerda" />
+                    <NumericUpDown Value="{Binding ViewLeft}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Topo" />
+                    <NumericUpDown Value="{Binding ViewTop}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Direita" />
+                    <NumericUpDown Value="{Binding ViewRight}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="3" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Base" />
+                    <NumericUpDown Value="{Binding ViewBottom}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="12">
+                <TextBlock Classes="section" Text="Entrada da rede" />
+                <Grid ColumnDefinitions="140,140,140,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="colhead" Text="Largura" />
+                    <NumericUpDown Value="{Binding NetWidth}" Minimum="16" Maximum="256" Increment="4" FormatString="0" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Altura" />
+                    <NumericUpDown Value="{Binding NetHeight}" Minimum="16" Maximum="256" Increment="4" FormatString="0" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="4" ToolTip.Tip="Quantos quadros seguidos a rede vê juntos">
+                    <TextBlock Classes="colhead" Text="Quadros empilhados" />
+                    <NumericUpDown Value="{Binding Stack}" Minimum="1" Maximum="8" FormatString="0" HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <CheckBox Grid.Column="3" Content="Tons de cinza" IsChecked="{Binding Grayscale}" VerticalAlignment="Bottom" />
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="RAM">
+          <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,16,16">
+              <Border Classes="alert error" IsVisible="{Binding HasSignalError}">
+                <TextBlock Text="{Binding SignalError}" TextWrapping="Wrap" />
+              </Border>
+              <TextBlock Classes="muted" Text="Sinais lidos da memória a cada passo. Servem à recompensa e ao fim do episódio; a rede nunca os vê." TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="120,96,96,80,*,72,Auto" ColumnSpacing="8">
+                <TextBlock Classes="colhead" Text="Nome" />
+                <TextBlock Grid.Column="1" Classes="colhead" Text="Endereço" />
+                <TextBlock Grid.Column="2" Classes="colhead" Text="Tipo" />
+                <TextBlock Grid.Column="3" Classes="colhead" Text="Domínio" />
+                <TextBlock Grid.Column="4" Classes="colhead" Text="Ou expressão" />
+                <TextBlock Grid.Column="5" Classes="colhead" Text="Agora" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Signals}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SignalItem">
+                    <Grid ColumnDefinitions="120,96,96,80,*,72,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                      <TextBox Classes="mono" Text="{Binding Name}" AutomationProperties.Name="Nome do sinal" />
+                      <TextBox Grid.Column="1" Classes="mono" Text="{Binding Address}" IsEnabled="{Binding IsMemory}"
+                               AutomationProperties.Name="Endereço" />
+                      <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.((vm:EditorViewModel)DataContext).MemoryKinds}"
+                                SelectedItem="{Binding Kind}" IsEnabled="{Binding IsMemory}" HorizontalAlignment="Stretch" />
+                      <TextBox Grid.Column="3" Classes="mono" Text="{Binding Domain}" IsEnabled="{Binding IsMemory}" />
+                      <TextBox Grid.Column="4" Classes="mono" Text="{Binding Expr}" PlaceholderText="ex.: (lap - 128) * 30"
+                               AutomationProperties.Name="Expressão sobre outros sinais" />
+                      <TextBlock Grid.Column="5" FontFeatures="+tnum" Text="{Binding LiveValue}" VerticalAlignment="Center" />
+                      <Button Grid.Column="6" Classes="icononly" AutomationProperties.Name="Remover sinal"
+                              Command="{Binding #Root.((vm:EditorViewModel)DataContext).RemoveSignalCommand}" CommandParameter="{Binding}">
+                        <Path Classes="icon" Data="{StaticResource RemoveIcon}" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="btn" Command="{Binding AddSignalCommand}">
+                <StackPanel>
+                  <Path Classes="icon" Data="{StaticResource AddIcon}" />
+                  <TextBlock Text="Adicionar sinal" />
+                </StackPanel>
+              </Button>
+
+              <StackPanel Spacing="12" Margin="0,20,0,0">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="Progresso" />
+                  <TextBlock Classes="muted caption" Text="O que conta como avançar no jogo. Saltos grandes (morte, teletransporte) não contam." />
+                </StackPanel>
+                <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="colhead" Text="Valor" />
+                    <TextBox Classes="mono" Text="{Binding ProgressValue}" PlaceholderText="expressão; vazio = sem progresso" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Unidade" />
+                    <TextBox Text="{Binding ProgressLabel}" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="1" Spacing="4">
+                    <TextBlock Classes="colhead" Text="Pausa quando" />
+                    <TextBox Classes="mono" Text="{Binding HoldWhen}" PlaceholderText="ex.: surface == 84" />
+                  </StackPanel>
+                  <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="colhead" Text="Salto máximo" />
+                      <NumericUpDown Value="{Binding MaxJump}" Minimum="0" FormatString="0.##" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBlock Classes="colhead" Text="Travado após (passos)" />
+                      <NumericUpDown Value="{Binding StuckSteps}" Minimum="0" FormatString="0" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Recompensas">
+          <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,16,16">
+              <TextBlock Classes="muted" Text="Peso positivo é recompensa, negativo é penalidade. Desmarcado não conta." />
+              <ItemsControl ItemsSource="{Binding Rewards}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RewardItem">
+                    <Border Classes="row" Padding="0,12">
+                      <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,120,120,110,Auto" ColumnSpacing="8">
+                          <CheckBox IsChecked="{Binding Enabled}" AutomationProperties.Name="Ligado" />
+                          <TextBox Grid.Column="1" Text="{Binding Label}" PlaceholderText="rótulo" />
+                          <TextBox Grid.Column="2" Classes="mono" Text="{Binding Id}" PlaceholderText="id" />
+                          <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.((vm:EditorViewModel)DataContext).TermKinds}"
+                                    SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo" />
+                          <NumericUpDown Grid.Column="4" Value="{Binding Weight}" FormatString="0.####" MinWidth="110"
+                                         HorizontalAlignment="Stretch" AutomationProperties.Name="Peso" />
+                          <Button Grid.Column="5" Classes="icononly" AutomationProperties.Name="Remover recompensa"
+                                  Command="{Binding #Root.((vm:EditorViewModel)DataContext).RemoveRewardCommand}" CommandParameter="{Binding}">
+                            <Path Classes="icon" Data="{StaticResource RemoveIcon}" />
+                          </Button>
+                        </Grid>
+                        <WrapPanel Margin="32,0,0,0">
+                          <TextBox Classes="mono" Text="{Binding When}" PlaceholderText="só quando (expressão)" Width="240" Margin="0,0,8,4" />
+                          <TextBox Classes="mono" Text="{Binding Value}" PlaceholderText="valor (expressão)" Width="200" Margin="0,0,8,4"
+                                   IsVisible="{Binding UsesValue}" />
+                          <ComboBox ItemsSource="{Binding #Root.((vm:EditorViewModel)DataContext).Clips}" SelectedItem="{Binding Clip}"
+                                    IsVisible="{Binding UsesValue}" Margin="0,0,8,4" ToolTip.Tip="Conta só ganho, só perda ou os dois" />
+                          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding UsesEvery}" Margin="0,0,8,4">
+                            <TextBlock Classes="field" Text="a cada" />
+                            <NumericUpDown Value="{Binding Every}" Minimum="0.01" FormatString="0.##" MinWidth="80" />
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding UsesSteps}" Margin="0,0,8,4">
+                            <TextBlock Classes="field" Text="parado por" />
+                            <NumericUpDown Value="{Binding Steps}" Minimum="1" FormatString="0" MinWidth="80" />
+                            <TextBlock Classes="field" Text="passos" />
+                          </StackPanel>
+                          <ComboBox ItemsSource="{Binding #Root.((vm:EditorViewModel)DataContext).Outcomes}" SelectedItem="{Binding Outcome}"
+                                    IsVisible="{Binding UsesOutcome}" Margin="0,0,8,4" />
+                          <CheckBox Content="paga mesmo pausado" IsChecked="{Binding IgnoreHold}" IsVisible="{Binding UsesHold}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="btn" Command="{Binding AddRewardCommand}">
+                <StackPanel>
+                  <Path Classes="icon" Data="{StaticResource AddIcon}" />
+                  <TextBlock Text="Adicionar recompensa" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Fim e largadas">
+          <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,16,16">
+              <TextBlock Classes="section" Text="Fim do episódio" />
+              <ItemsControl ItemsSource="{Binding EndRules}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EndRuleItem">
+                    <Grid ColumnDefinitions="Auto,*,120,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                      <TextBlock Classes="field" Text="quando" />
+                      <TextBox Grid.Column="1" Classes="mono" Text="{Binding When}" PlaceholderText="ex.: lives &lt; 5" />
+                      <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.((vm:EditorViewModel)DataContext).Outcomes}"
+                                SelectedItem="{Binding Outcome}" HorizontalAlignment="Stretch" />
+                      <Button Grid.Column="3" Classes="icononly" AutomationProperties.Name="Remover regra"
+                              Command="{Binding #Root.((vm:EditorViewModel)DataContext).RemoveEndRuleCommand}" CommandParameter="{Binding}">
+                        <Path Classes="icon" Data="{StaticResource RemoveIcon}" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="btn" Command="{Binding AddEndRuleCommand}">
+                <StackPanel>
+                  <Path Classes="icon" Data="{StaticResource AddIcon}" />
+                  <TextBlock Text="Adicionar regra" />
+                </StackPanel>
+              </Button>
+
+              <StackPanel Spacing="2" Margin="0,20,0,0">
+                <TextBlock Classes="section" Text="Largadas" />
+                <TextBlock Classes="muted caption" Text="Marcadas entram no sorteio do treino; a primeira é a da avaliação. Abra a prévia para salvar novas." />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding StartStates}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StartStateItem">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                      <CheckBox Content="{Binding Name}" IsChecked="{Binding Used}" />
+                      <Button Grid.Column="1" Classes="btn quiet" Content="Carregar na prévia"
+                              Command="{Binding #Root.((vm:EditorViewModel)DataContext).LoadStateCommand}" CommandParameter="{Binding}"
+                              IsVisible="{Binding #Root.((vm:EditorViewModel)DataContext).PreviewRunning}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+
+      <Border Grid.Column="1" Classes="panel" Width="380" Margin="20,0,0,0" VerticalAlignment="Top" IsVisible="{Binding PreviewRunning}">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="section" Text="Prévia" />
+            <TextBlock Classes="muted caption" Text="{Binding PreviewText}" />
+          </StackPanel>
+          <views:LiveFramePanel DataContext="{Binding Frame}" />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="colhead" Text="Salvar este ponto como largada" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding NewStateName}" PlaceholderText="nome da largada" AutomationProperties.Name="Nome da largada" />
+              <Button Grid.Column="1" Classes="btn" Content="Salvar" Command="{Binding SaveStateCommand}" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

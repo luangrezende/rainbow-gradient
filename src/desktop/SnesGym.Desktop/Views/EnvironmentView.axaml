@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SnesGym.Desktop.ViewModels"
+             xmlns:engine="using:SnesGym.Desktop.Engine"
+             x:Class="SnesGym.Desktop.Views.EnvironmentView"
+             x:DataType="vm:EnvironmentViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,32" Spacing="24" MaxWidth="1100" HorizontalAlignment="Stretch">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="title" Text="Ambiente" />
+        <Button Grid.Column="1" Classes="btn quiet" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}">
+          <StackPanel>
+            <Path Classes="icon" Data="{StaticResource SyncIcon}" />
+            <TextBlock Text="Verificar" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <Border Classes="alert error" IsVisible="{Binding HasError}">
+        <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+      </Border>
+
+      <Border Classes="card">
+        <ItemsControl ItemsSource="{Binding Checks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="engine:DoctorCheck">
+              <Border Classes="row">
+                <Grid ColumnDefinitions="Auto,160,*" ColumnSpacing="12">
+                  <Path Classes="status" Classes.success="{Binding IsOk}" Classes.attention="{Binding IsAttention}" Classes.error="{Binding IsBlocked}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="SemiBold" />
+                  <SelectableTextBlock Grid.Column="2" Classes="muted" Text="{Binding Value}" TextWrapping="Wrap" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="section" Text="EmuHawk" />
+            <TextBlock Classes="muted caption" Text="O EmuHawk.exe do BizHawk 2.11 que o motor abre." />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding EmuHawkPath}" PlaceholderText="caminho do EmuHawk.exe" AutomationProperties.Name="Caminho do EmuHawk" />
+            <Button Grid.Column="1" Classes="btn" Content="Procurar" Click="OnBrowseEmuHawk" />
+            <Button Grid.Column="2" Classes="btn primary" Content="Usar este" Command="{Binding SetEmuHawkCommand}" />
+          </Grid>
+          <TextBlock Classes="muted caption" Text="{Binding Status}" IsVisible="{Binding Status.Length}" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="2">
+        <TextBlock Classes="colhead" Text="Motor" />
+        <SelectableTextBlock Classes="muted caption" Text="{Binding RepoText}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

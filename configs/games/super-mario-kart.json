@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "id": "smk",
+  "name": "Super Mario Kart",
+  "rom_sha1": "47e103d8398cf5b7cbb42b95df3a3c270691163b",
+  "notes": "Super Mario Kart (USA), core BSNES do BizHawk 2.11.1. Time Trial, Mario, Mario Circuit 1. Endereços no domínio WRAM (sem o 7E da notação SNES). lap 0x10C1: Data Crystal (127 antes da largada, 128 na 1ª volta), voltas 127 -> 128 -> ... -> 133 provadas com o PPO determinístico; 133 = chegada (5 voltas), observado em 2026-12-02. checkpoint 0x10C0: achado por varredura da WRAM; 0 no mesmo frame em que a volta vira 128; 30 checkpoints na Mario Circuit 1. surface 0x10AE: Data Crystal; 64 no asfalto, 84 na areia (capturas conferidas). speed 0x10EA u16le: 0 parado, ~666 no asfalto, ~120 na areia. Match Race 2P medido no frame real: P1 metade de cima, P2 metade de baixo; o BSNES precisa do controle 2 ligado (RightPort).",
+  "speed_percent": 800,
+  "action_repeat": 4,
+  "max_steps": 1500,
+  "viewport": [0, 0, 1, 0.5],
+  "perception": { "width": 96, "height": 48, "grayscale": true, "stack": 4 },
+  "actions": [
+    { "name": "esq acelera", "buttons": ["Left", "B"] },
+    { "name": "esq solta", "buttons": ["Left"] },
+    { "name": "esq freia", "buttons": ["Left", "Y"] },
+    { "name": "reto acelera", "buttons": ["B"] },
+    { "name": "reto solta", "buttons": [] },
+    { "name": "reto freia", "buttons": ["Y"] },
+    { "name": "dir acelera", "buttons": ["Right", "B"] },
+    { "name": "dir solta", "buttons": ["Right"] },
+    { "name": "dir freia", "buttons": ["Right", "Y"] }
+  ],
+  "signals": [
+    { "name": "checkpoint", "address": "0x10C0", "kind": "u8", "domain": "WRAM" },
+    { "name": "lap", "address": "0x10C1", "kind": "u8", "domain": "WRAM" },
+    { "name": "surface", "address": "0x10AE", "kind": "u8", "domain": "WRAM" },
+    { "name": "speed", "address": "0x10EA", "kind": "u16le", "domain": "WRAM" }
+  ],
+  "progress": {
+    "value": "(lap - 128) * 30 + checkpoint",
+    "label": "checkpoints",
+    "max_jump": 3,
+    "hold_when": "surface == 84",
+    "stuck_steps": 150
+  },
+  "rewards": [
+    { "id": "progress", "label": "Progresso na pista", "kind": "progress", "weight": 3.3333 },
+    { "id": "checkpoint", "label": "Checkpoint", "kind": "milestone", "every": 1, "weight": 1 },
+    { "id": "lap", "label": "Volta completa", "kind": "milestone", "every": 30, "weight": 10, "ignore_hold": true },
+    { "id": "finish", "label": "Chegada", "kind": "end", "outcome": "finished", "weight": 50 },
+    { "id": "time", "label": "Tempo", "kind": "step", "weight": -0.01 },
+    { "id": "reverse", "label": "Contramão", "kind": "regress", "weight": -1.6667 },
+    { "id": "stall", "label": "Parado", "kind": "stall", "steps": 40, "weight": -0.05 },
+    { "id": "offroad", "label": "Areia", "kind": "step", "when": "surface == 84", "weight": -0.3 }
+  ],
+  "end": [{ "when": "lap >= 133 or progress >= 151", "outcome": "finished" }],
+  "start_states": [
+    "smk-mc1-tt-go.State",
+    "smk-mc1-tt-go.State",
+    "smk-mc1-tt-cp15.State",
+    "smk-mc1-tt-cp16.State",
+    "smk-mc1-tt-cp17.State"
+  ],
+  "evaluation": { "episodes": 3, "max_steps": 1600, "penalty_term": "offroad", "penalty_seconds_per_percent": 0.5 },
+  "versus": { "state": "smk-mc1-vs-start.State", "player": 2, "viewport": [0, 0.5, 1, 1], "right_port": true }
+}

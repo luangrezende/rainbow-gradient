@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SnesGym.Desktop.ViewModels"
+             xmlns:views="using:SnesGym.Desktop.Views"
+             x:Class="SnesGym.Desktop.Views.WatchView"
+             x:DataType="vm:WatchViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,24,32,32" Spacing="24" MaxWidth="1240" HorizontalAlignment="Stretch">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="title" Text="Assistir" />
+          <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding StatusText.Length}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding LiveText}" IsVisible="{Binding !IsRunning}" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Classes="btn" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" AutomationProperties.Name="Parar">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource StopIcon}" />
+              <TextBlock Text="Parar" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding PlayCommand}" IsEnabled="{Binding CanStart}" IsVisible="{Binding HasVersus}"
+                  AutomationProperties.Name="Jogar contra o Rival">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource PlayIcon}" />
+              <TextBlock Text="Jogar contra" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding GoLiveCommand}" IsEnabled="{Binding CanGoLive}"
+                  AutomationProperties.Name="A IA joga ao vivo com o overlay do OBS">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource LiveIcon}" />
+              <TextBlock Text="Ao vivo" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn primary" Command="{Binding WatchCommand}" IsEnabled="{Binding CanStart}"
+                  AutomationProperties.Name="A IA joga sozinha">
+            <StackPanel>
+              <Path Classes="icon" Data="{StaticResource EyeIcon}" />
+              <TextBlock Text="IA jogando" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <Border Classes="alert error" IsVisible="{Binding HasError}">
+        <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="alert info" IsVisible="{Binding HasOverlay}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="No OBS, crie um Browser Source de 1920 × 1080 com este endereço." TextWrapping="Wrap" />
+          <TextBox IsReadOnly="True" Text="{Binding OverlayUrl, Mode=OneWay}" AutomationProperties.Name="Endereço do overlay" />
+          <TextBlock Classes="muted caption" TextWrapping="Wrap"
+                     Text="Com ?screen=off no fim, a área do jogo fica livre para capturar a janela do EmuHawk." />
+        </StackPanel>
+      </Border>
+      <TextBlock Text="{Binding LastOutcome}" IsVisible="{Binding LastOutcome.Length}" />
+
+      <Border Classes="panel" IsVisible="{Binding IsRunning}">
+        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="24">
+          <views:LiveFramePanel DataContext="{Binding Frame}" VerticalAlignment="Top" />
+          <views:DecisionPanel Grid.Column="1" DataContext="{Binding Decision}" IsVisible="{Binding HasData}" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

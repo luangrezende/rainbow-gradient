@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SnesGym.Desktop.ViewModels"
+        xmlns:engine="using:SnesGym.Desktop.Engine"
+        xmlns:views="using:SnesGym.Desktop.Views"
+        x:Class="SnesGym.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="SNES Gym"
+        Width="1320" Height="860" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:GamesViewModel">
+      <views:GamesView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:EditorViewModel">
+      <views:EditorView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:TrainingViewModel">
+      <views:TrainingView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:WatchViewModel">
+      <views:WatchView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:EnvironmentViewModel">
+      <views:EnvironmentView />
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid ColumnDefinitions="224,*">
+    <Border Background="{DynamicResource PanelAltBrush}">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="22,18,10,14">
+          <Path Classes="icon accent" Data="{StaticResource BrandIcon}" />
+          <TextBlock Text="SNES Gym" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="16,0,16,12" Spacing="4">
+          <TextBlock Classes="colhead" Text="Jogo" />
+          <ComboBox ItemsSource="{Binding GameList}" SelectedItem="{Binding CurrentGame}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Nenhum jogo" AutomationProperties.Name="Jogo atual">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="engine:GameEntry">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <ListBox Grid.Row="2" Classes="nav" Margin="10,0,10,10" ItemsSource="{Binding NavItems}"
+                 SelectedItem="{Binding SelectedNav}" AutomationProperties.Name="Navegação">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <Grid ColumnDefinitions="Auto,Auto,*">
+                <Border Classes="navmark" />
+                <Path Grid.Column="1" Classes="icon" Data="{Binding Icon}" Margin="9,0,10,0" />
+                <TextBlock Grid.Column="2" Classes="navtitle" Text="{Binding Title}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Grid.Row="3" Classes="muted caption" Margin="22,10,10,12" Text="{x:Static vm:MainViewModel.Version}" />
+      </Grid>
+    </Border>
+    <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+  </Grid>
+</Window>

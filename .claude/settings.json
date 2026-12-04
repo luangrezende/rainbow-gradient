@@ -17,7 +17,21 @@
       "Read(**/*.pfx)",
       "Read(**/id_rsa*)",
       "Bash(git push --force*)",
-      "Bash(git push -f*)"
+      "Bash(git push -f*)",
+      "mcp__obs__start_stream",
+      "mcp__obs__stop_stream",
+      "mcp__obs__toggle_stream",
+      "mcp__obs__start_record",
+      "mcp__obs__stop_record",
+      "mcp__obs__toggle_record",
+      "mcp__obs__toggle_record_pause",
+      "mcp__obs__set_stream_service_settings",
+      "mcp__obs__get_stream_service_settings",
+      "mcp__obs__send_stream_caption",
+      "mcp__obs__start_virtual_cam",
+      "mcp__obs__start_replay_buffer",
+      "mcp__obs__save_replay_buffer",
+      "mcp__obs__set_profile_parameter"
     ],
     "ask": [
       "Bash(git push*)"

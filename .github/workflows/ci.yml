@@ -43,6 +43,6 @@ jobs:
       - name: Motor para o teste de render com o doctor real
         run: uv sync --locked
       - name: Build
-        run: dotnet build RainbowGradient.slnx -c Release
+        run: dotnet build SnesGym.slnx -c Release
       - name: Testes (inclui render headless das telas)
-        run: dotnet test RainbowGradient.slnx -c Release --no-build
+        run: dotnet test SnesGym.slnx -c Release --no-build
