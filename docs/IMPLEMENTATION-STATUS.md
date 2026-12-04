@@ -1,54 +1,68 @@
 # Estado da implementação
 
-Níveis: PASS (rodou e passou), PASS mock (infra com emulador falso), Validado no app, BLOCKED, NOT RUN, NOT STARTED.
-Foco atual do dono: **só SNES**. Primeiro jogo: Super Mario Kart (USA), Time Trial, Mario Circuit 1. Atualizado em
-2026-11-30.
+Níveis: PASS (rodou e passou), PASS mock (infra com emulador falso), Validado no app, BLOCKED, NOT RUN.
 
-## Evidência desta rodada
+## Evidência
 
 | O quê | Resultado |
 |---|---|
-| `uv run pytest -m "not emulator"` | 100 passed |
-| `dotnet test RainbowGradient.slnx` | 13 passed (render headless de Overview, Treino e Visão sem erro de binding) |
-| `ruff check` / `ruff format --check` | limpos |
-| Ponte com core real (BSNES, ROM do dono sha1 `47e103d8…163b`) | `repeat=4` avança 4 frames; tempo real a ~60 fps (RTT 16 ms) |
-| Controle real | P1 navega os menus até o Time Trial; comandos no P2 não movem o kart do P1 (teste real) |
-| Determinismo | duas rodadas do mesmo savestate: 0 de 8.192 bytes de WRAM diferentes |
-| Mapa de RAM | checkpoint `0x10C0` (achado por varredura), volta `0x10C1` (Data Crystal), chão `0x10AE` e velocidade `0x10EA` verificados; volta completa provada (127 → 128 → 129 → 130); fim de corrida pendente (PEND-007) |
-| Baselines (800%, ~108 passos/s) | só acelera: 3 checkpoints (bate na 1ª curva); aleatória: mediana 0 |
-| PPO, 1º treino (19 min, 127.976 passos, 505 episódios, GPU) | média de checkpoints por quinto do treino: 0,1 → 1,5 → 5,1 → 8,6 → 9,8; máximo 24 de 30 |
-| Avaliação determinística do modelo | 9 checkpoints (3× a melhor baseline); 3 episódios idênticos = uma medida, não três amostras |
-| Treino iniciado pelo app (continuação) | tela Treino ao vivo com 135.629 passos, ~111 passos/s, melhor episódio 25 de 30 |
-| Worker "Assistir a IA" | 60 frames com decisão, ação mais provável escolhida, saída limpa, EmuHawk fechado |
-| Rival (campeão) | v4: termina as 5 voltas em 80,5 s com 8,7% dos passos na areia (mediana de 3 corridas); v3 fazia 77,7 s com 15% |
-| Corrida contra o Rival (`smk play`) | Match Race 2P real: P1 livre para o humano, IA no P2 vendo só a metade de baixo, a 100% e sem savestate depois da largada |
+| Motor genérico (`snes_gym`) | jogo inteiro definido em game.json; nenhum código por jogo |
+| Ponte com core real (BSNES) | `repeat=4` avança 4 quadros; leitura de RAM em lote (`READ`) e dump (`DUMP`) |
+| SMK com o motor novo | Rival v4 termina as 5 voltas em 1.193 passos (79,5 s), 8,7% na areia; contador de volta 128→133 observado até a chegada |
+| DKC: RAM | `x` 0x088B u16le, `lives` 0x0575 u8, `bananas` 0x0529 u8, achados por dumps da WRAM (procedência no preset) |
+| DKC: baselines | aleatória: progresso mediano 1.609 px, 3 de 3 morrem; só correr: 318 px e morre no 1º Gnawty |
+| DKC: treino curto real | 11.845 passos em 2 min (98,7 passos/s, CUDA), 41 episódios; mudança de peso aplicada ao vivo (revisão 1 no passo 2.049) |
+| DKC: treino de 60 min (1 env) | 349.700 passos a 97 passos/s, 1.784 episódios; mediana por episódio 1.150 → 2.400 px nos últimos 15 min; Rival v4 chega a 3.584 px |
+| Treino com 4 envs | `--envs 4` (padrão): 287–307 passos/s no DKC, cerca de 3× o de 1 env; continuando do Rival v4, mediana 2.400–2.500 px |
+| Desktop | Jogos, Configurar (prévia ao vivo, RAM ao vivo, largadas), Treino (decisão, curvas, pesos ao vivo), Assistir, Ambiente |
 
-## Por seção da spec (adaptada ao SNES)
+## Requisitos
 
-| Seção | Requisito | Estado | Evidência / próximo passo |
-|---|---|---|---|
-| 4 | Contratos, IPC versionado, loopback, ids correlacionados | PASS | `test_protocol.py`, `test_link.py`, ponte real |
-| 5 | Emulador real, captura, comandos, reset por savestate, determinismo | PASS real (SNES) | testes `test_emulator.py`, dumps |
-| 5.7 | P1 humano e P2 IA simultâneos | PASS real | Match Race 2P (`smk play`, botão "Correr contra o Rival"); P2 ligado no core BSNES (`RightPort`); viewports medidas: P1 metade de cima, P2 metade de baixo |
-| 5.8 | Queda da conexão, input neutro, encerramento | PASS | Job Object; watchdog do Lua; parada por arquivo |
-| 6 | Percepção só da visão do piloto | PASS | crop metade de cima medido no frame real; mapa de baixo fica fora |
-| 6 | Ver o que a rede vê | Validado no app | telas Treino e Visão |
-| 7 | Ações reais do SNES (◀/▶ × acelera/solta/freia; pulo e item opcionais) | PASS | `test_smk.py`, controle real |
-| 8 | Recompensa auditável por termo, sem sinal privilegiado na observação | PASS real | progresso, checkpoint, volta, tempo, contramão, parado e fora da pista (areia, −0,30 por passo; ajustável com `smk train --offroad-penalty`; o valor de cada treino fica no `meta.json`) |
-| 8 | Progresso na areia não pago (`offroad_progress=0`) | PASS (unidade) / em treino | a policy cortava em linha reta pela areia entre os checkpoints 18 e 22 (trajeto pela posição X/Y da RAM): mesmo progresso, caminho mais curto, só ~65% da velocidade; agora o avanço feito na areia é consumido sem pagar progresso nem checkpoint |
-| 8 | Currículo de largadas | PASS real | `smk curriculum` salva estados na volta 1 no asfalto (cp 15/16/17, antes da curva em U onde a policy cortava pela areia); treino sorteia GO 2× + esses; avaliação, baselines e "Assistir" largam só do GO; voltas de largada no meio da pista contadas pelo contador do jogo (`before_start`) |
-| 8 | Chão da pista (`0x10AE`) | PASS real | 64 asfalto, 84 areia, verificado com capturas e `test_real_smk_surface_reads_road_then_sand`; só 84 é punido |
-| 9 | Demonstrações e Behavior Cloning | PASS sintético | falta gravar demonstrações suas no SMK |
-| 10 | PPO real com retomada | PASS real | 1º treino + continuação pelo app |
-| 11 | Neuroevolução | PASS (Acrobot) | não rodada no SMK ainda |
-| 12 | Rivais persistentes, champion/challenger | PASS real | `training/champion.py`: o fim do treino e cada checkpoint correm 3 vezes contra o campeão; promove só quem é melhor (tempo de corrida + 0,5 × % de areia); versões anteriores guardadas |
-| 13 | Paralelo, limites de recurso | NOT STARTED | uma instância a ~110 passos/s hoje |
-| 14 | Desktop: Overview, Treino, Visão | Validado no app | demais telas PEND-006 |
-| 15 | Baselines e avaliação reprodutível | PASS | `smk baseline`, `smk eval`, relatórios em `<dados>/reports` |
-| 16 | CLI | PASS | pacote `cli/`: `doctor`, `config`, `game validate`, `bridge smoke`, `capture/controller test`, `preview`, `smk prepare/baseline/train/eval/curriculum/promote/champion/watch/play` |
-
-## Próximo passo
-
-1. Ver o valor de fim de corrida na RAM (PEND-007).
-2. Gravar demonstrações suas no SMK → BC → PPO a partir do BC, comparado ao PPO puro.
-3. Treinar o Rival no Match Race (hoje ele só treina no Time Trial e é avaliado contra o relógio).
+| Requisito | Estado | Evidência |
+|---|---|---|
+| Adicionar jogo, dar nome, ROM | PASS | `game new`, `game import`, tela Jogos |
+| Comandos (ações por combinação de botões) | PASS | `test_game.py`, editor de ações |
+| Pesos, recompensas e penalidades | PASS | `test_reward.py`, editor de recompensas |
+| Ajuste em tempo real | PASS real | recarga do game.json no treino (`test_env.py`; smoke DKC) |
+| Ver o que a IA vê em tempo real | Validado no app | prévia, Treino e Assistir mostram o quadro, o recorte e a entrada da rede |
+| Assistir segue o treino | PASS real (DKC) | `watch dkc` abriu `dkc-live2/checkpoints/model_300000_steps.zip` com o treino rodando; `test_training.py` |
+| Rival por jogo | PASS real | `training/rival.py`; SMK v4, DKC promovido no smoke |
+| Partida contra o Rival | PASS real (SMK) | `play` com `versus` |
+| Live com overlay do OBS | PASS real (SMK, DKC) | `live smk`: 15,2 passos/s, 3 voltas em 52 s; `live dkc` com o Rival v4 (3.584 ≥ 2.000 px): overlay com controle, evolução do Rival e treino em andamento renderizado no navegador; `test_live.py` |
+| Cena do OBS por MCP | BLOCKED | instalar o MCP e guardar a senha do obs-websocket dependem do dono (`docs/LIVE.md`) |
+| Tela da live a 60 fps | PASS real (DKC) | `/video` com todo quadro do emulador: 60,3 fps, intervalo p50 16,6 ms, p95 17,4 ms; IA em 15 decisões/s |
+| Parceiro no DKC (Pega/Perde Kong) | PASS real | `partner` 0x1276: corrida roteirizada pelo `GameEnv` paga +12 no passo 69 (barril DK) e −12 no 254 (golpe) |
+| Inimigo derrotado no DKC | PASS real | `defeats` 0x1E17: replay pelo `GameEnv` paga +3 nos passos 42, 114 e 243 (rolando) e 39 e 109 (pulando), nada quando o inimigo sai da tela (124, 174) |
+| Letras KONG no DKC | PASS real | `kong` 0x057F: K 8, O 4, N 2, G 1, conferidos por roteiros com a letra entrando no HUD no mesmo passo; palavra completa (15) paga "Palavra KONG" |
+| Sinal novo com o treino rodando | PASS | recarga do game.json relê os sinais; antes um termo com sinal novo derrubava o treino (`test_env.py`) |
+| Rival e live sorteando a ação | PASS (unidade) | `sample_action` segue as probabilidades; campeão medido por argmax é medido de novo antes da comparação (`test_training.py`) |
+| Fim de fase do DKC | PASS real | `cleared` 0x057D vai a 16 quando o Kong passa da placa EXIT: replay segurando direita termina `finished` com +100; antes, a volta ao mapa (x 0) contava como morte. O x de 0x088B trava em 5120 (câmera) antes da caverna |
+| Rival termina a fase | PASS real | depois do fim de fase e das largadas no meio e perto do fim, Rival v7: `finished`, 474 passos, 31,6 s |
+| Rambi (Pega animal) | PASS real (DK no Rambi) | `animal` 0x0E67 u16: diferente de 0 só com o DK montado; 0 na Ropey Rampage (541 quadros aleatórios e 4 tentativas do Rival). O 0x12B7 de antes ligava na Ropey sem animal e pagava +15 em 95% das tentativas; trocado, o treino ao vivo foi a 0 pagamentos falsos. Diddy no Rambi e outros animais não conferidos |
+| Sala bônus | PASS real | `bonus` 0x0032: 1 só dentro da sala que o Rambi abre; replay paga +40 no passo 141, bananas da sala +80, e o episódio segue depois da sala |
+| Fim em dupla e fim rápido | PASS (unidade) | termo `end` com `value`: paga o valor da expressão no passo do fim (`test_reward.py`) |
+| Telinhas do treino | PASS real (DKC), 49 fps com 8 emuladores | faixa em JPEG (1 ms por quadro; o PNG levava 26 ms e dava 32 fps); com 8 emuladores o treino dá ~47 passos/s em cada um, que é o teto de quadros novos; com 4, 60,9 fps |
+| Campanha de fases (DKC) | PASS (unidade) + real parcial | fronteira = primeira fase que o Rival não passa; quem termina a fase grava a largada da seguinte pelo mapa (Ropey Rampage gravada sozinha às 14:29); Rival comparado por fases passadas; live segue fase a fase |
+| Largadas automáticas na fase nova | PASS (unidade) | `checkpoint_every` (DKC 400): grava o estado ao passar de cada trecho e só publica se a IA avançar 150 px, sobreviver 90 passos ou terminar (a vida só cai depois da animação de morte); `checkpoints.json` guarda fase e progresso |
+| Live com Rival que passa fase | PASS (unidade) | `levels > 0` libera a live (antes o v8, que passa a Hijinx, era recusado por 845 px na Ropey) |
+| Fim que já vale na largada | PASS (unidade) | regra de fim verdadeira no reset só conta depois de ficar falsa: a live entrava na Ropey com `cleared` 16 da Hijinx, "terminava" a Ropey no 1º passo e gravava uma largada falsa da Reptile Rumble (arquivo tirado) |
+| Telinhas depois de outro treino | PASS (unidade) | no Windows a memória do treino anterior sobrevive enquanto a live a lê; o treino novo assume a que está parada há mais de 2 s (reserva 16 emuladores) |
+| Ação nova sem perder o aprendizado | PASS (unidade) + real | "subir" (Up) na DKC para as cordas da Ropey; treino retomado de 10 para 11 ações sem erro (fase5, 440 passos/s); live com o Rival de 10 ações joga como antes |
+| Aviso de ajuste na live | PASS real | Letra KONG 8 → 8,5 no game.json: popup "Peso ajustado: Letra KONG +8 → +8,5" no topo da live em menos de 1 s, e de volta |
+| Não esquecer a fase vencida | PASS (unidade) | as fases já vencidas ficam com 25% do sorteio do treino, com todas as largadas delas; antes ficavam ~10% (só o começo) e os candidatos esqueciam a Hijinx (`levels 0` em 6 de 9 avaliações) |
+| Logs para ajustar depois | PASS (unidade) + real | treino: `campaign.jsonl` (largada publicada/repetida/descartada com passos sobrevividos, fase seguinte gravada, ações acrescentadas); live: `%LOCALAPPDATA%\SnesGym\live\<jogo>\` com `episodes.jsonl` (fase, largada, resultado, progresso, termos, versão do Rival), `campaign.jsonl` e `reward-changes.jsonl` |
+| Treino sobrevive a emulador travado | PASS (unidade) | `LinkError` num EmuHawk reabre só ele e trunca o episódio; o fase9 tinha caído aos 27 min com `timeout esperando o Lua` |
+| Live de IA do zero | PASS real | `live dkc --force --model latest` sobre treino sem resume: overlay com 0:03:34 e 297 tentativas da linhagem nova, Rival antigo arquivado em `rival-arquivo-*` |
+| Treino pratica o começo da fase | Testado | `start_share` 0,35 no dkc: 17 de 51 tentativas do run novo largaram do começo (antes 18 de 992) |
+| Sempre para frente | Validado no app (live) | live passou a fase 1 às 17:13:54 e repetiu a Ropey nas perdas 24–31 (`live/dkc/episodes.jsonl`); overlay "Fase 2: Ropey Rampage 8% · recorde 10%"; `advance` "reached" põe a fronteira na Reptile; pulo da live para a fronteira ao perder: testado, vale ao reabrir |
+| Largada da Reptile Rumble pela rota própria | PASS real | gravada às 17:07:16 por um emulador do treino (`next_level` moved 155); carregada: caverna da Reptile, andou 155 px; checkpoints até 3600 px |
+| Treino pratica as fases já alcançadas | Testado | `ahead_share` 0,25 no dkc: 23 de 63 tentativas do run novo na Ropey; live repete a fase em que perdeu (vale ao reabrir) |
+| Tamanho da fase pelas largadas do caminho | Testado | Ropey sem chegada do começo: 7998 px (auto1609+6389, auto7205+793, auto7606+392); vale na live ao reabrir |
+| Largada da fase seguinte conferida | PASS real | `enter_check` Right 60: Ropey anda 172 px, Hijinx 281 px, cabana do Cranky 0 (descartada); antes o B do mapa gravou a Reptile dentro do Cranky |
+| Treino novo não reaproveita run antigo | PASS (unidade) | sem `--resume`, tag com `meta.json` já existente é recusada; na live, `--tag live1` pegou a pasta da manhã e a live seguiu o checkpoint velho |
+| Personalidades no treino | PASS (unidade) + real | 5 personalidades (Coletor, Caçador, Apressado, Explorador, Insistente) com multiplicadores próprios e um plano de entrada cada; nome e cor na página do treino e no overlay |
+| Pilha de quadros maior sem perder o aprendido | PASS (unidade) + real | DKC retomado de 4 para 8 quadros em cor (`widen_inputs` com `per_frame` 3); quadros antigos na frente até o treino usá-los |
+| Página do treino (`train-view`) | Validado no navegador | 12 emuladores numa grade, os do mesmo papel ou personalidade lado a lado; reconecta sozinha depois de reiniciar o servidor |
+| Corte por parado só com avanço ou célula nova do treino | PASS (unidade) + real | no topo da Coral o esconder caiu de ~75% para ~20% das tentativas e morrer tentando passou a valer tanto quanto esconder |
+| Arquivo de células (Go-Explore) | PASS (unidade) + real | `archive.py`, papel `archive`: no treino real 92 das 155 primeiras tentativas largaram de células; na Coral saturou em 44 células sem nenhuma nova e sem passar de x 1792 (beco com a Squidge no canto de cima) |
+| Velocidade do treino | aberto (PEND-036) | um run nasceu a 174 passos/s (tempo real) em vez de ~440; reiniciar resolveu, causa não achada |

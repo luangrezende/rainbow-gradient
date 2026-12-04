@@ -1,105 +1,143 @@
-# Rainbow Gradient
+# SNES Gym
 
 [Português](README.pt-BR.md)
 
-[![CI](https://github.com/luangrezende/rainbow-gradient/actions/workflows/ci.yml/badge.svg)](https://github.com/luangrezende/rainbow-gradient/actions/workflows/ci.yml)
+[![CI](https://github.com/luangrezende/snes-gym/actions/workflows/ci.yml/badge.svg)](https://github.com/luangrezende/snes-gym/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Neural Rival**: a racing rival that teaches itself to drive. It sees the game only through its pixels, presses real
-buttons on an emulated controller, improves from its own mistakes (reinforcement learning) and then races you in
-2-player mode.
+Train neural networks to play SNES games running in [BizHawk](https://tasvideos.org/BizHawk). The network sees only
+the game's pixels and presses real buttons on an emulated controller; it learns by reinforcement (PPO). Every game is
+a JSON definition you edit in the desktop app: actions, what part of the screen the network sees, RAM signals,
+rewards and penalties, end rules and start states. Reward weights can be changed **while training runs** and apply on
+the next step.
 
-The game today is **Super Mario Kart** (SNES), Mario Circuit 1, on [BizHawk](https://tasvideos.org/BizHawk). No
-pre-programmed racing line, no hidden steering rules and no LLM picking commands. Everything runs locally on an
-ordinary GPU.
+Games set up today:
 
-![The AI driving: what the network sees, the probability of each action, the button pressed and the reward](docs/images/watch-ai.png)
-
-## What it does today
-
-- **Learns from scratch on the real game** with PPO: the accelerate-only baseline crashes at the first corner; the
-  Rival finishes the 5 laps of Mario Circuit 1 in ~80 s.
-- **Learns not to cut through the sand**: the sand shortcut was shorter, so the reward stopped paying for progress
-  made off the track. Time on sand dropped from ~19% to ~9%.
-- **Keeps a Rival**: every training run ends with 3 evaluation races against the current champion; only a driver that
-  is faster without living on the sand becomes the new Rival. Older versions are kept.
-- **Races against you**: 2-player Match Race, you on P1 with keyboard or gamepad, the Rival on P2 seeing only its own
-  half of the screen, at 100% speed, with no savestates and without reading game memory to decide.
-- **Shows everything that happens**: a desktop app displays what the network sees, its decision at every moment,
-  each reward and penalty term and the progress episode by episode.
-
-## The app
-
-| Live training | Progress |
+| Game | Status |
 |---|---|
-| ![Training screen: the network's live decision](docs/images/training-live.png) | ![Charts of checkpoints, reward, sand and entropy per episode](docs/images/training-charts.png) |
-
-| Race against the Rival | Overview |
-|---|---|
-| ![Match Race: you on P1, the Rival on P2](docs/images/versus.png) | ![Real environment diagnostics and the current Rival](docs/images/overview.png) |
-
-- **Overview:** real diagnostics (engine, GPU, PyTorch, EmuHawk, ROM), the current Rival and open issues.
-- **Training:** starts, resumes from the Rival and stops training; shows the network's live decision and the curves of
-  all chained runs, with the measured baselines as reference.
-- **Vision and decisions:** "Race the Rival", "Watch the AI" (the Rival driving Time Trial) and "Camera only".
+| Super Mario Kart (USA), Mario Circuit 1 Time Trial | Rival finishes the 5 laps in ~80 s; 2-player race against you |
+| Donkey Kong Country (USA, Rev 2), campaign from Jungle Hijinx to Barrel Cannon Canyon | Learning from scratch; clears the first three levels, stuck at Coral Capers (level 4) |
 
 ## Quick start
 
 Requirements: Windows 10/11, NVIDIA GPU (recommended), Python 3.12, [uv](https://docs.astral.sh/uv/), .NET 11 SDK,
-BizHawk 2.11.x and the ROM of **your own** Super Mario Kart (USA) cartridge. The project never downloads, copies or
-distributes ROMs, BIOS files or savestates.
+BizHawk 2.11.x and ROMs dumped from **your own** cartridges. The project never downloads, copies or distributes ROMs,
+BIOS files or savestates.
 
 ```powershell
-run.cmd                                         # installs the engine, builds and opens the app
-uv run rainbow-gradient config set --emuhawk C:\BizHawk\EmuHawk.exe --rom "D:\roms\Super Mario Kart (USA).sfc"
-uv run rainbow-gradient doctor                  # GPU, PyTorch, BizHawk, ROM recognized
+run.cmd                                                   # installs the engine, builds and opens the app
+uv run snes-gym config set --emuhawk C:\BizHawk\EmuHawk.exe
+uv run snes-gym game import configs\games\donkey-kong-country.json --rom "D:\roms\Donkey Kong Country.sfc"
+uv run snes-gym doctor
 ```
 
-Training starts from your own savestate at the Time Trial start line (`smk-mc1-tt-start.State` in the data folder):
+In the app: **Games** adds a game (empty or from a preset), **Configure** edits it with a live preview of the
+emulator (you play, it shows what the network would see and the RAM values, and saves start states), **Training**
+starts and follows a run, **Watch** shows the AI playing (the newest checkpoint of a running training, else the Rival), live with an OBS overlay or racing you, **Environment**
+checks the setup.
+
+![Donkey Kong Country training: the network's decision, what it receives (8 colour frames) and the weights you can change while it runs](docs/images/training.png)
+
+![All 12 emulators of a Donkey Kong Country run, each labelled with its role or persona](docs/images/training-grid.jpg)
+
+![Donkey Kong Country rewards in the editor](docs/images/rewards.png)
+
+The same from the command line:
 
 ```powershell
-uv run rainbow-gradient smk prepare             # GO savestate from the start-line one
-uv run rainbow-gradient smk baseline --policy accelerate
-uv run rainbow-gradient smk train --minutes 30  # PPO with telemetry; --resume champion continues from the Rival
-uv run rainbow-gradient smk champion            # the current Rival and the promotion history
-uv run rainbow-gradient smk play                # you on P1 against the Rival on P2
+uv run snes-gym game new --name "My Game" --rom D:\roms\game.sfc   # empty definition to edit
+uv run snes-gym game check dkc                                      # what is still missing to train
+uv run snes-gym baseline dkc                                        # random policy, for reference
+uv run snes-gym train dkc --minutes 30                              # 4 EmuHawk by default (--envs); --resume champion continues from the Rival
+uv run snes-gym train-view dkc                                      # every emulator of the running training on one page (127.0.0.1:18766)
+uv run snes-gym rival dkc                                           # the current Rival and its history
+uv run snes-gym live dkc                                            # Rival live with the OBS overlay (docs/LIVE.md)
+uv run snes-gym live-session dkc                                    # live that reopens by itself; live-say / live-goal put text on it
 ```
 
-Data (configuration, savestates, runs, Rival) lives in `%LOCALAPPDATA%\RainbowGradient` or in
-`RAINBOW_GRADIENT_HOME`.
+Data (settings, games, savestates, runs, Rivals) lives in `%LOCALAPPDATA%\SnesGym` or in `SNES_GYM_HOME`.
+
+## A game definition
+
+```json
+{
+  "id": "dkc",
+  "actions": [{ "name": "run", "buttons": ["Right", "Y"] }, { "name": "jump", "buttons": ["B"] }],
+  "viewport": [0, 0, 1, 1],
+  "perception": { "width": 96, "height": 84, "grayscale": false, "stack": 8 },
+  "signals": [{ "name": "x", "address": "0x088B", "kind": "u16le" }, { "name": "lives", "address": "0x0575", "kind": "u8" }],
+  "progress": { "value": "x", "label": "pixels", "max_jump": 64, "stuck_steps": 200 },
+  "rewards": [
+    { "id": "progress", "kind": "progress", "weight": 0.1 },
+    { "id": "death", "kind": "end", "outcome": "failed", "weight": -20 }
+  ],
+  "end": [{ "when": "lives < 5", "outcome": "failed" }],
+  "start_states": ["dkc-jungle-hijinx.State"]
+}
+```
+
+- **Signals** read WRAM (or other BizHawk domains) or derive from other signals with a small expression language
+  (arithmetic, comparisons, `and`/`or`, `abs`/`min`/`max`; no `eval`). Rules and terms also see each signal at the
+  episode start (`lives_start`) and at the previous step (`lives_prev`), so a death after an extra life still counts.
+  They also see the buttons held in the step (`pressed_Right`, `pressed_B`, ...), for rules like pushing without moving.
+- **Reward terms**: `progress` (pays forward movement), `milestone` (every N units), `regress`, `stall`, `step`
+  (per step, optionally `when`; with `value`, pays the expression instead of 1), `delta` (change of an expression, gain/loss), `record` (pays only when an expression passes its best of the
+  episode, e.g. height; a new record also resets the stall counter), `visit` (each new cell of side `every` of the
+  positions `at` visited in the episode, any direction, where `when` holds, e.g. `x >= x_start + progress - 400` to
+  pay only near the front; with `"shared": true` it pays only a cell no environment of the training has seen yet in that level, kept in `states/novelty.json` across restarts, and only such a cell resets the stall counter), `end` (finished, failed, or timeout: stuck for `stuck_steps`). An `end` term with
+  `"repeat": {"at": ["x", "y"], "radius": 64, "add": 0.25, "max": 1.0, "window": 200}` costs more each time the
+  episode ends again near where it ended before (dying to the same enemy): +`add`× weight per earlier end within
+  `radius` among the last `window`, up to +`max`× weight; the memory survives episodes and weight reloads. A `delta`
+  term takes the same `repeat`: losing the partner again where it was lost before costs more.
+- **Progress** is an odometer: jumps larger than `max_jump` (death, warp) are ignored; `hold_when` pauses it (e.g.
+  off-track in a race).
+- Full presets with the RAM provenance: [`configs/games`](configs/games).
+
+## Training a campaign
+
+A game with `campaign.levels` trains level by level. Whoever finishes a level records the start of the next one through
+the game's own map, and starts are saved along the way of the level not yet cleared, so the hard part is practised
+without replaying the beginning. Cleared levels keep a share of the attempts so the single network does not forget them.
+
+- **Roles** (`campaign.roles`) fix where each emulator starts: the level start, the furthest starts, right before the
+  spot where deaths pile up, the starts saved before a rare find (partner, animal, bonus room), cleared levels, or the
+  **cell archive**.
+- **Cell archive** (`archive_term`, Go-Explore style): every new cell of a `visit` term where the AI survives a moment
+  becomes a start, up to `archive_variants` per cell with the enemies elsewhere; the `archive` role starts from the cells
+  picked least and visited least near the furthest one.
+- **Personas** give groups of emulators their own reward multipliers (a collector, a hunter, a speedrunner, an
+  explorer); the network gets one input plane per persona, so it knows which one is playing. Live, evaluation and the
+  Rival play with no persona. Each has a colour that marks its emulator on the training page.
+- The frame stack can grow and personas can be added at the end when resuming a run without losing what was learned;
+  so can new actions at the end of `actions`.
 
 ## How it works
 
 ```text
-EmuHawk (BSNES)                              Python (rainbow_gradient)
- └─ src/lua/bridge.lua  ── TCP loopback ──▶  bridge              short commands, correlated ids, timeout
-        │ comm.mmfScreenshot()               perception          driver's view, 96x48 grayscale, 4 frames
-        └──── named memory (PNG) ──────────▶ games.smk           9 actions: ◀/straight/▶ × accelerate/coast/brake
-                                             games.ram_progress  checkpoint, lap and surface read from RAM, scoring only
-                                             learning            RewardOracle, PPO (SB3), imitation, neuroevolution
-                                             training            training, telemetry and the Rival
-Desktop (.NET 11 + Avalonia) ◀── JSON lines / run files ───────────────┘
+EmuHawk (BSNES)                              Python (snes_gym)
+ └─ src/lua/bridge.lua  ── TCP loopback ──▶  bridge       short commands, correlated ids, timeout, protocol v2
+        │ comm.mmfScreenshot()               perception   viewport crop, resize, grayscale, frame stack
+        └──── named memory (PNG) ──────────▶ env          Gymnasium env: actions → buttons, RAM signals → reward
+                                             reward       reward engine with live reload of game.json
+                                             training     PPO (SB3), telemetry and the Rival
+Desktop (.NET 11 + Avalonia) ◀── JSON lines / run files ──┘
 ```
 
-- **The network only gets pixels** from its own driver's view. Checkpoint, lap and surface type come from a RAM map
-  verified in the game (with the ROM's SHA-1 and provenance) and are used only to compute the reward and the metrics.
-- **Reward auditable term by term:** track progress, checkpoint, lap, time, wrong way, stopped and sand. The app shows
-  each term at every step.
-- **Start-point curriculum:** besides the start line, training samples points mid-track before the corner where the AI
-  failed most. Evaluation and races against you always start from the beginning.
-- **The EmuHawk launched by the engine** is muted and runs inside a Windows Job Object: it dies together with the
+- **The network only gets pixels** from its viewport. RAM values feed the reward and the metrics, never the
+  observation.
+- **The EmuHawk launched by the engine** is muted (except live) and runs inside a Windows Job Object: it dies together with the
   process that opened it.
+- **Rival**: each run ends with an evaluation against the current champion; only a better one is promoted.
 
-More details: [architecture](docs/ARCHITECTURE.md), [status per requirement](docs/IMPLEMENTATION-STATUS.md) and
-[BizHawk notes](docs/BIZHAWK.md).
+More: [architecture](docs/ARCHITECTURE.md), [live](docs/LIVE.md), [status](docs/IMPLEMENTATION-STATUS.md), [BizHawk notes](docs/BIZHAWK.md).
 
 ## Development
 
 ```powershell
 uv sync --extra ml
 uv run ruff check . ; uv run ruff format --check .
-uv run pytest                     # without emulator/ROM the real tests are SKIP, never PASS
-dotnet test RainbowGradient.slnx  # includes the headless render of the screens
+uv run pytest               # without emulator/ROM the real tests are SKIP, never PASS
+dotnet test SnesGym.slnx    # includes the headless render of the screens
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -107,9 +145,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Responsible use
 
 Emulation and private local multiplayer only. No bots in public matches, no anti-cheat evasion, no writing to game
-memory to drive, no rewind, turbo or savestates in the AI's favor in a race against a human.
+memory to play, no rewind, turbo or savestates in the AI's favor in a match against a human.
 
 ## License
 
-[MIT](LICENSE). Super Mario Kart and its characters belong to Nintendo. This repository contains no ROMs or game
-assets; the screenshots in `docs/images` show the game running in the emulator only to illustrate the project.
+[MIT](LICENSE). The games and their characters belong to their owners. This repository contains no ROMs, BIOS files,
+savestates or game files; the screenshots show game frames for illustration only.
